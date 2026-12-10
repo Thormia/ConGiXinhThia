@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Con Gì Xinh Thía?</title>
+<meta name="claude:search" content="Con Gì Xinh Thía? là game mô phỏng nuôi dưỡng 2D toàn màn hình: bạn là người ngoài hành tinh nhận nuôi một con người, đoán ngôn ngữ riêng của nó, nấu 187 món ăn, chăm sóc 13 chỉ số và xây dựng sự gắn kết suốt một đời. Con tàu vẽ dạng mặt cắt sáu phòng trên một màn hình, giống Neighbours from Hell. Có nhạc nền, sự kiện ngẫu nhiên, kiểm kê với mini game, cửa hàng, 25 kết thúc và 99 thành tựu.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm cartoon life-sim, a little silly alien logic
+   IDEA: a dollhouse cut-away of a small spaceship, every room visible at once
+   PICTURE: the ship fills the screen, side console shows the human's vital signs
+   COLOUR and TYPE: deep space ink, pastel rooms, coral accent; Baloo 2 + Nunito
+   LAYOUT: full-screen app, no page scroll: HUD bar, scene left, console right */
+:root{color-scheme:dark;--bg:#0c1519;--panel:#16252b;--ink:#eef5f2;--mute:#9db3ad;--acc:#ff6b4a;--ok:#6fe3b4;--warn:#ffd84a;--per:#9fb8ff;--bond:#ff8fb1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif}
+.app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:8px 10px}
+.top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+h1{font:800 22px/1 "Baloo 2",sans-serif;margin:0;white-space:nowrap}
+.info{font:700 15px "Baloo 2",sans-serif;color:var(--warn);white-space:nowrap}
+.cry{font-weight:800;color:#7fe0ff;white-space:nowrap;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+button{font:700 14px Nunito,sans-serif;color:var(--ink);background:#24383f;border:2px solid #36525b;border-radius:11px;min-height:40px;padding:4px 11px;cursor:pointer}
+button:hover:not(:disabled){background:#2e4852}button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--acc);border-color:#ff8f75;color:#1b0c07}
+.game{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,24vw,320px);gap:10px;min-height:0}
+.stage{min-height:0;border-radius:16px;overflow:hidden;background:#071014;display:flex}
+#scene{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin}
+.box{background:var(--panel);border-radius:12px;padding:8px 10px}
+.log{display:flex;gap:8px;align-items:flex-start;min-height:84px}
+.log svg{flex:none;width:34px;height:34px}
+#msg{margin:0;font-size:14px;line-height:1.35}#msg2{margin:2px 0 0;font-size:12.5px;color:var(--mute);line-height:1.3}
+.inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slot{position:relative;aspect-ratio:1;border-radius:10px;background:#1f3238;border:2px dashed #36525b;display:grid;place-items:center;padding:2px;font-size:11px;text-align:center;line-height:1.1;color:var(--mute);overflow:hidden}
+.slot.full{border-style:solid;color:var(--ink);cursor:pointer}.slot.sel{border-color:var(--acc);background:#3a2a26}
+.slot svg{width:60%;height:auto}.slot span{display:block;max-height:2.3em;overflow:hidden}
+.slot .x{position:absolute;top:1px;right:1px;min-height:0;width:20px;height:20px;padding:0;border-radius:50%;font-size:12px;line-height:1;border-width:1px}
+.bondr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.bondr .bar{height:10px;border-radius:5px;background:#2a3d44;overflow:hidden}.bondr i{display:block;height:100%;background:var(--bond);border-radius:5px}
+.stats{display:grid;gap:3px}
+.st{display:grid;grid-template-columns:92px minmax(0,1fr) 24px;gap:6px;align-items:center;font-size:12.5px}
+.st .bar{height:8px;border-radius:4px;background:#2a3d44;overflow:hidden}.st .bar i{display:block;height:100%;border-radius:4px;background:var(--ok)}
+.st.p .bar i{background:var(--per)}.st b{text-align:right;font-weight:800}
+.sh{font:700 13px "Baloo 2";color:var(--mute);margin-top:2px}
+.ov{position:fixed;inset:0;background:#071014e8;display:grid;place-items:center;padding:14px;overflow:auto;z-index:5}
+.ov[hidden]{display:none}
+.card{width:min(680px,100%);background:var(--panel);border-radius:18px;padding:18px 20px;border:2px solid #2e4852;margin:auto}
+.card h2{font:800 27px/1.1 "Baloo 2",sans-serif;margin:0 0 8px;color:var(--warn);text-wrap:balance}
+.card h3{font:800 17px "Baloo 2";margin:12px 0 4px;color:var(--ok)}
+.card p,.card li{font-size:15px}.card ul{padding-left:20px;margin:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.col{display:grid;gap:8px;margin-top:10px}.col button{text-align:left}
+.note{display:grid;gap:5px;margin:8px 0}.note div{background:#1f3238;border-radius:9px;padding:6px 11px;font-size:14px}
+.note b{color:var(--ok)}.lock{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px;margin:8px 0}
+.grid2 div{background:#1f3238;border-radius:9px;padding:6px 10px;font-size:13px;line-height:1.3}.grid2 div.got{background:#22413a}.grid2 small{display:block;color:var(--mute);font-size:12px}
+.chg{color:var(--mute);font-size:14px}.up{color:var(--ok)}.dn{color:#ff8f75}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:#1f3238;border-radius:10px;padding:7px 11px;margin:5px 0}
+.item small{display:block;color:var(--mute);font-size:13px}.price{color:#7fe0ff;font-weight:800;white-space:nowrap}
+.ings{display:flex;flex-wrap:wrap;gap:6px}.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0006}
+.mg{position:relative;height:42px;border-radius:10px;background:#2a3d44;margin:14px 0;overflow:hidden}
+.mg .zone{position:absolute;top:0;bottom:0;background:#6fe3b488}.mg .ndl{position:absolute;top:-4px;bottom:-4px;width:5px;background:var(--warn);border-radius:3px}
+.big{font:800 32px "Baloo 2";color:#7fe0ff;text-align:center;margin:8px 0}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);justify-items:center;z-index:9;display:grid;gap:6px;pointer-events:none}
+#toast div{background:#22413a;border:2px solid var(--ok);border-radius:12px;padding:8px 14px;font-weight:800;font-size:14px;box-shadow:0 6px 20px #0008;animation:tin 4s ease forwards}
+@keyframes tin{0%{opacity:0;transform:translateY(10px)}8%,85%{opacity:1;transform:none}100%{opacity:0}}
+.obj{cursor:pointer}.obj .lbl{font:700 13px Nunito;fill:#1a2a2e;paint-order:stroke;stroke:#ffffffcc;stroke-width:3px;text-anchor:middle;opacity:0;transition:opacity .8s;pointer-events:none}
+.obj:hover .lbl{opacity:1;fill:#c0391e}.obj:hover .art{filter:brightness(1.12)}
+.ghost .art{opacity:.22}.showlbl .obj .lbl{opacity:.85}.showlbl .ghost .lbl{opacity:.5}
+.rl{font:800 15px "Baloo 2";fill:#0006}
+.jt{font:800 10px Nunito;fill:#7a5a34;text-anchor:middle}.tt{font:800 13px Nunito;text-anchor:middle}
+.glow{animation:glow 1.6s ease-in-out infinite alternate}@keyframes glow{to{opacity:.55}}
+.bob{animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5px)}}
+.walk .hb{animation:hop .35s ease-in-out infinite}@keyframes hop{50%{transform:translateY(-3px)}}
+.shiver .hb,.afraid .hb{animation:shiv .09s linear infinite}@keyframes shiv{50%{transform:translateX(2px)}}
+.joy .hb{animation:joy .5s ease-in-out infinite}@keyframes joy{50%{transform:translateY(-12px)}}
+.sick .hb{filter:hue-rotate(80deg) saturate(1.6)}
+.flies{animation:spin 1.2s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes spin{to{transform:rotate(360deg)}}
+.bub{font:800 16px "Baloo 2";text-anchor:middle}
+.pop{font:800 14px Nunito;text-anchor:middle;paint-order:stroke;stroke:#0b1418;stroke-width:3px;animation:pop 1.6s ease-out forwards;pointer-events:none}@keyframes pop{to{transform:translateY(-34px);opacity:0}}
+#dark,#night{transition:opacity .6s;pointer-events:none}#bubble,#zzz,#bathFx,#flies,#pops,#nl{pointer-events:none}
+.steam{animation:steam 1s ease-out infinite}@keyframes steam{to{transform:translateY(-16px);opacity:0}}
+.ol{stroke:#2b2238;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.ol1{stroke:#2b2238;stroke-width:1.6;stroke-linejoin:round}
+.legL,.legR,.armL,.armR{transform-box:fill-box;transform-origin:50% 8%}
+.walk .legL,.walk .armR{animation:sw .45s ease-in-out infinite}.walk .legR,.walk .armL{animation:sw .45s ease-in-out infinite reverse}
+@keyframes sw{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-22deg)}}
+.joy .armL{transform:rotate(150deg)}.joy .armR{transform:rotate(-150deg)}
+.eyes,.aeye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}.aeye{animation-duration:6.2s}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.tent{animation:tent 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes tent{50%{transform:skewX(8deg)}}
+.hov{animation:hov 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes hov{50%{transform:scale(.8);opacity:.25}}
+.tw{animation:tw 2.6s ease-in-out infinite}@keyframes tw{50%{opacity:.1}}
+.blink{animation:glow .8s steps(2) infinite}
+.thrust{animation:thr .25s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}@keyframes thr{to{transform:scaleY(.75)}}
+.rise{animation:rise 3.5s linear infinite}@keyframes rise{from{transform:translateY(0);opacity:.9}to{transform:translateY(-120px);opacity:0}}
+.warp{animation:warp 1.2s linear infinite}@keyframes warp{from{transform:translateX(30px);opacity:0}30%{opacity:.9}to{transform:translateX(-40px);opacity:0}}
+.spin2{animation:bob 2.4s ease-in-out infinite}
+.bubl{animation:rise 2.2s linear infinite}
+.fly{animation:fly 1.6s ease-out both;transform-box:fill-box}@keyframes fly{0%{opacity:0;translate:0 6px;scale:.5}20%{opacity:1;scale:1}100%{opacity:0;translate:0 -46px}}
+.lampg{transition:opacity .6s}
+.st .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+.box{background:linear-gradient(180deg,#1b2e35,#142429);border:1px solid #2a4249}
+.stage{background:radial-gradient(ellipse at 15% 0%,#1f6a7655,transparent 60%),radial-gradient(ellipse at 90% 100%,#7a355055,transparent 55%),#071014}
+@media(prefers-reduced-motion:reduce){.glow,.bob,.flies,.steam,.walk .hb,.joy .hb,.shiver .hb,.afraid .hb,#toast div,.walk .legL,.walk .legR,.walk .armL,.walk .armR,.eyes,.aeye,.tent,.hov,.tw,.thrust,.rise,.warp,.bubl{animation:none}}
+@media(max-width:820px),(max-aspect-ratio:1/1){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.stage{aspect-ratio:980/620}
+ .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}.log,.bondr{grid-column:1/-1}.stats{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px}.sh{grid-column:1/-1}}
+@media(max-width:520px){h1{display:none}.btns button{padding:4px 8px;font-size:13px}.side{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="app">
+<header class="top">
+ <h1>Con Gì Xinh Thía?</h1>
+ <span class="info" id="info">Chưa nhận nuôi</span><span class="cry" id="cry"></span>
+ <div class="btns">
+  <button id="bShop">Cửa hàng</button><button id="bNote">Sổ tay</button><button id="bAch">Thành tựu</button><button id="bHint" title="Gợi ý (5 tinh thạch)">Gợi ý</button>
+  <button id="bEnd" class="pri">Kết thúc ngày</button><button id="bFull">Toàn màn hình</button><button id="bPause">Dừng</button>
+ </div>
+</header>
+<main class="game">
+<div class="stage">
+<svg id="scene" viewBox="0 0 980 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mặt cắt con tàu vũ trụ với sáu phòng">
+ <defs>
+  <radialGradient id="neb1" cx=".15" cy=".05" r=".7"><stop offset="0" stop-color="#1f6a76" stop-opacity=".85"/><stop offset="1" stop-color="#071014" stop-opacity="0"/></radialGradient>
+  <radialGradient id="neb2" cx=".9" cy=".95" r=".55"><stop offset="0" stop-color="#7a3550" stop-opacity=".75"/><stop offset="1" stop-color="#071014" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb3ba"/><stop offset=".45" stop-color="#6b7f87"/><stop offset="1" stop-color="#3e4f57"/></linearGradient>
+  <linearGradient id="slab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f939b"/><stop offset="1" stop-color="#46575f"/></linearGradient>
+  <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bff0ff" stop-opacity=".4"/><stop offset=".25" stop-color="#ffffff" stop-opacity=".5"/><stop offset=".4" stop-color="#bff0ff" stop-opacity=".12"/><stop offset="1" stop-color="#bff0ff" stop-opacity=".35"/></linearGradient>
+  <radialGradient id="lampG" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset=".55" stop-color="#fff3c4" stop-opacity=".1"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+  <radialGradient id="growG" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ff9ad6" stop-opacity=".45"/><stop offset="1" stop-color="#ff9ad6" stop-opacity="0"/></radialGradient>
+  <linearGradient id="vign" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2b2238" stop-opacity=".26"/><stop offset=".14" stop-color="#2b2238" stop-opacity="0"/><stop offset=".86" stop-color="#2b2238" stop-opacity="0"/><stop offset="1" stop-color="#2b2238" stop-opacity=".26"/></linearGradient>
+  <linearGradient id="vignV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2238" stop-opacity=".2"/><stop offset=".22" stop-color="#2b2238" stop-opacity="0"/></linearGradient>
+  <pattern id="pDots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="#fff" opacity=".55"/><path d="M16 13l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff" opacity=".4"/></pattern>
+  <pattern id="pStripe" width="26" height="10" patternUnits="userSpaceOnUse"><rect width="13" height="10" fill="#fff" opacity=".2"/><rect x="13" width="2" height="10" fill="#fff" opacity=".25"/></pattern>
+  <pattern id="pTile" width="22" height="22" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="20" height="20" rx="3" fill="#fff" opacity=".25"/></pattern>
+  <pattern id="pCheck" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fff" opacity=".3"/><rect x="12" y="12" width="12" height="12" fill="#fff" opacity=".3"/></pattern>
+  <pattern id="pLeaf" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 28L28 0M-7 7L7-7M21 35L35 21" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><ellipse cx="14" cy="14" rx="4" ry="2" fill="#fff" opacity=".3" transform="rotate(-45 14 14)"/></pattern>
+  <pattern id="pPanel" width="60" height="44" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="57" height="41" rx="5" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.5"/><g fill="#fff" opacity=".5"><circle cx="7" cy="7" r="1.6"/><circle cx="53" cy="7" r="1.6"/><circle cx="7" cy="37" r="1.6"/><circle cx="53" cy="37" r="1.6"/></g></pattern>
+  <pattern id="pWood" width="60" height="26" patternUnits="userSpaceOnUse"><rect width="60" height="26" fill="#b98157"/><path d="M0 13H60M30 0V13M0 13V26M45 13V26" stroke="#8a5a3a" stroke-width="2"/><path d="M6 6h14M36 19h10" stroke="#d29d72" stroke-width="2" stroke-linecap="round"/></pattern>
+  <pattern id="pFloorT" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="#8fc4cb"/><rect x="1" y="1" width="24" height="11" rx="2" fill="#a6d6dc"/><rect x="1" y="14" width="24" height="11" rx="2" fill="#a6d6dc"/></pattern>
+  <pattern id="pKitch" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="#e9d6b8"/><rect width="13" height="13" fill="#c9a77f"/><rect x="13" y="13" width="13" height="13" fill="#c9a77f"/></pattern>
+  <pattern id="pGrate" width="14" height="26" patternUnits="userSpaceOnUse"><rect width="14" height="26" fill="#5b6f86"/><rect x="2" y="3" width="10" height="20" rx="3" fill="#465a70"/></pattern>
+  <pattern id="pSoil" width="30" height="26" patternUnits="userSpaceOnUse"><rect width="30" height="26" fill="#7a5638"/><circle cx="6" cy="8" r="2" fill="#94704e"/><circle cx="20" cy="17" r="2.5" fill="#94704e"/><path d="M24 3q2-4 4 0" stroke="#5cb85c" stroke-width="2" fill="none"/></pattern>
+  <pattern id="pCarpet" width="30" height="26" patternUnits="userSpaceOnUse"><rect width="30" height="26" fill="#c98a5f"/><path d="M0 13h30" stroke="#b07448" stroke-width="2"/><circle cx="15" cy="6" r="2" fill="#e8b68c"/></pattern>
+  <pattern id="pHaz" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#ffd84a"/><rect width="6" height="12" fill="#2b2238"/></pattern>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#2b2238" flood-opacity=".3"/></filter>
+  <radialGradient id="alienG" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#c4ffe6"/><stop offset=".45" stop-color="#6fe3b4"/><stop offset="1" stop-color="#2a9672"/></radialGradient>
+  <radialGradient id="irisG" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9ff0ff"/><stop offset="1" stop-color="#16607c"/></radialGradient>
+  <radialGradient id="jelly" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f8ffd0"/><stop offset=".5" stop-color="#c6ff3a"/><stop offset="1" stop-color="#78a018"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="#d9ff6a" stop-opacity=".6"/><stop offset="1" stop-color="#d9ff6a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d9ea7"/><stop offset=".35" stop-color="#eef4f7"/><stop offset="1" stop-color="#76878f"/></linearGradient>
+  <linearGradient id="white" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0e7"/></linearGradient>
+  <linearGradient id="woodG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cf9264"/><stop offset="1" stop-color="#9c6440"/></linearGradient>
+  <linearGradient id="fuelL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4ffe2"/><stop offset="1" stop-color="#16b07a"/></linearGradient>
+  <linearGradient id="holoG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7fe0ff" stop-opacity=".5"/><stop offset="1" stop-color="#7fe0ff" stop-opacity=".04"/></linearGradient>
+  <radialGradient id="ovenG" cx=".5" cy=".6" r=".7"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#e2553a"/></radialGradient>
+  <radialGradient id="earthG" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#9fdcff"/><stop offset=".6" stop-color="#2f7fd0"/><stop offset="1" stop-color="#173a72"/></radialGradient>
+  <radialGradient id="planetG" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffc59a"/><stop offset=".6" stop-color="#ff8f5a"/><stop offset="1" stop-color="#a8452a"/></radialGradient>
+  <radialGradient id="nlg"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="flame" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".4" stop-color="#ffb03a"/><stop offset="1" stop-color="#ff6b4a" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="980" height="620" fill="#071014"/><rect width="980" height="620" fill="url(#neb1)"/><rect width="980" height="620" fill="url(#neb2)"/>
+ <g id="starsG"></g>
+ <g><ellipse cx="930" cy="36" rx="96" ry="14" fill="none" stroke="#ffd7b5" stroke-width="5" opacity=".55" transform="rotate(-12 930 36)"/><circle cx="930" cy="36" r="52" fill="url(#planetG)"/><path d="M884,28 q46,-14 92,4" stroke="#fff" stroke-opacity=".25" stroke-width="6" fill="none"/></g>
+ <g id="hullG">
+  <path d="M484,48 V18" stroke="#2b2238" stroke-width="7" stroke-linecap="round"/><path d="M484,48 V18" stroke="#9fb3ba" stroke-width="3.5" stroke-linecap="round"/><circle cx="484" cy="14" r="6" fill="#ff6b4a" stroke="#2b2238" stroke-width="2.5" class="blink"/>
+  <path d="M560,48 l18,-20 h40" stroke="#2b2238" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M560,48 l18,-20 h40" stroke="#9fb3ba" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="620" cy="28" rx="10" ry="6" fill="#d0dde2" stroke="#2b2238" stroke-width="2.5"/>
+  <g class="thrust"><ellipse cx="170" cy="606" rx="24" ry="16" fill="url(#flame)"/><ellipse cx="810" cy="606" rx="24" ry="16" fill="url(#flame)"/></g>
+  <path d="M138,586 h64 l-8,16 h-48z M778,586 h64 l-8,16 h-48z" fill="#5d7078" stroke="#2b2238" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="22" y="48" width="936" height="544" rx="42" fill="url(#hull)" stroke="#2b2238" stroke-width="3"/>
+  <rect x="29" y="55" width="922" height="530" rx="36" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>
+  <g id="rivets" fill="#2b2238" opacity=".35"></g>
+ </g>
+ <g id="rooms"></g>
+ <g id="deco"></g>
+ <g id="tube"><rect x="465" y="186" width="50" height="376" rx="22" fill="url(#glassG)" stroke="#2b2238" stroke-width="2.5"/>
+  <rect x="459" y="182" width="62" height="12" rx="6" fill="url(#metal)" stroke="#2b2238" stroke-width="2.5"/><rect x="459" y="296" width="62" height="38" rx="8" fill="url(#slab)" stroke="#2b2238" stroke-width="2.5"/>
+  <g class="rise" fill="#fff"><circle cx="478" cy="540" r="2"/><circle cx="496" cy="470" r="1.5"/><circle cx="488" cy="400" r="2.2"/><circle cx="503" cy="330" r="1.6"/><circle cx="475" cy="260" r="1.8"/></g>
+  <rect x="440" y="160" width="100" height="20" rx="7" fill="#fff" opacity=".8" stroke="#2b2238" stroke-width="2"/><text x="490" y="175" class="rl" text-anchor="middle" style="font-size:13px">Ống dịch chuyển</text></g>
+ <g id="objs" filter="url(#sh)"></g>
+ <g id="bathFx" opacity="0"><circle cx="700" cy="250" r="9" fill="#fff" stroke="#9fd6d3" stroke-width="2"/><circle cx="725" cy="242" r="12" fill="#fff" stroke="#9fd6d3" stroke-width="2"/><circle cx="752" cy="250" r="8" fill="#fff" stroke="#9fd6d3" stroke-width="2"/><circle cx="740" cy="234" r="6" fill="#fff" stroke="#9fd6d3" stroke-width="2"/></g>
+ <g id="human" transform="translate(300,300)" style="cursor:pointer" filter="url(#sh)"><g class="hb">
+  <ellipse cx="0" cy="0" rx="13" ry="3.5" fill="#2b2238" opacity=".22"/>
+  <g class="legL"><rect x="-8" y="-17" width="7" height="15" rx="3" fill="#2d4a7a" class="ol1"/><ellipse cx="-5" cy="-1.5" rx="5" ry="3" fill="#3a2a2a" class="ol1"/></g>
+  <g class="legR"><rect x="1" y="-17" width="7" height="15" rx="3" fill="#2d4a7a" class="ol1"/><ellipse cx="5" cy="-1.5" rx="5" ry="3" fill="#3a2a2a" class="ol1"/></g>
+  <g class="armL"><rect class="sk ol1" x="-16" y="-33" width="6" height="15" rx="3" fill="#f1c27d"/></g>
+  <path id="hShirt" d="M-11,-16 V-30 Q-11,-35 -6,-35 H6 Q11,-35 11,-30 V-16 Q11,-13 8,-13 H-8 Q-11,-13 -11,-16Z" fill="#ffcc33" class="ol"/>
+  <g class="armR"><rect class="sk ol1" x="10" y="-33" width="6" height="15" rx="3" fill="#f1c27d"/></g>
+  <circle class="sk ol" cx="-14.5" cy="-49" r="3.5" fill="#f1c27d"/><circle class="sk ol" cx="14.5" cy="-49" r="3.5" fill="#f1c27d"/>
+  <circle class="sk ol" cx="0" cy="-50" r="15" fill="#f1c27d"/>
+  <g id="hHair"></g>
+  <ellipse cx="-8.5" cy="-44.5" rx="3.2" ry="2" fill="#ff7f9e" opacity=".55"/><ellipse cx="8.5" cy="-44.5" rx="3.2" ry="2" fill="#ff7f9e" opacity=".55"/>
+  <g class="eyes"><ellipse cx="-5" cy="-50" rx="2.3" ry="3.1" fill="#2b2238"/><ellipse cx="5" cy="-50" rx="2.3" ry="3.1" fill="#2b2238"/><circle cx="-4.2" cy="-51.3" r="1" fill="#fff"/><circle cx="5.8" cy="-51.3" r="1" fill="#fff"/></g>
+  <path id="hm" d="M-3.5,-43 Q0,-40 3.5,-43" stroke="#7a3a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g id="hAcc"></g>
+  <g id="flies" opacity="0"><g class="flies"><circle cx="-20" cy="-64" r="2" fill="#333"/><circle cx="20" cy="-56" r="2" fill="#333"/><circle cx="2" cy="-78" r="2" fill="#333"/><circle cx="-22" cy="-78" r="5" fill="none"/><circle cx="22" cy="-78" r="5" fill="none"/></g></g>
+ </g></g>
+ <g id="alien" transform="translate(200,560)">
+  <ellipse cx="0" cy="2" rx="22" ry="5" fill="#7fe0ff" opacity=".4" class="hov"/>
+  <g class="bob"><g id="ab" filter="url(#sh)">
+   <g class="tent"><path d="M-14,-16 q-4,12 -12,10" stroke="#2b2238" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M0,-12 q0,12 -5,13" stroke="#2b2238" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M14,-16 q4,12 12,10" stroke="#2b2238" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M-14,-16 q-4,12 -12,10" stroke="#3fb88b" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M0,-12 q0,12 -5,13" stroke="#3fb88b" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M14,-16 q4,12 12,10" stroke="#3fb88b" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
+   <path d="M-8,-63 Q-14,-76 -18,-84" stroke="#2b2238" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8,-63 Q14,-76 18,-84" stroke="#2b2238" stroke-width="5" fill="none" stroke-linecap="round"/>
+   <path d="M-8,-63 Q-14,-76 -18,-84" stroke="#3fb88b" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M8,-63 Q14,-76 18,-84" stroke="#3fb88b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+   <circle cx="-18" cy="-86" r="5.5" fill="#ff6b4a" class="ol1 glow"/><circle cx="18" cy="-86" r="5.5" fill="#ff6b4a" class="ol1 glow"/><circle cx="-19.5" cy="-87.5" r="1.6" fill="#fff"/><circle cx="16.5" cy="-87.5" r="1.6" fill="#fff"/>
+   <path d="M-24,-14 Q-31,-62 0,-68 Q31,-62 24,-14 Q0,-4 -24,-14Z" fill="url(#alienG)" class="ol"/>
+   <ellipse cx="0" cy="-19" rx="13" ry="5" fill="#e0fff2" opacity=".55"/>
+   <circle cx="-15" cy="-31" r="3" fill="#2a9672" opacity=".45"/><circle cx="16" cy="-25" r="2.4" fill="#2a9672" opacity=".45"/><circle cx="13" cy="-56" r="2" fill="#2a9672" opacity=".45"/><circle cx="-12" cy="-57" r="1.6" fill="#2a9672" opacity=".45"/>
+   <path d="M-16,-58 Q-10,-64 -3,-65" stroke="#fff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/>
+   <g class="aeye"><circle cx="0" cy="-43" r="15" fill="#fff" class="ol"/><circle cx="3" cy="-42" r="8.5" fill="url(#irisG)"/><circle cx="4" cy="-42" r="4.2" fill="#10222b"/><circle cx="6.8" cy="-45.5" r="2.4" fill="#fff"/><circle cx="1.5" cy="-39" r="1.1" fill="#fff" opacity=".8"/></g>
+   <path d="M-6,-23 Q0,-18 6,-23" stroke="#2b2238" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+   <g id="held" transform="translate(27,-30) scale(.55)"></g>
+  </g></g>
+ </g>
+ <g id="bubble" opacity="0"><path id="bubP" d="" fill="#fff" stroke="#2b2238" stroke-width="2.5" stroke-linejoin="round"/><text id="bubT" class="bub" x="0" y="0"></text></g>
+ <rect id="night" x="22" y="48" width="936" height="544" rx="42" fill="#0a1033" opacity="0"/>
+ <rect id="dark" x="22" y="48" width="936" height="544" rx="42" fill="#02060a" opacity="0"/>
+ <circle id="nl" cx="200" cy="270" r="70" fill="url(#nlg)" opacity="0"/>
+ <text id="zzz" x="0" y="0" class="bub" fill="#bfe0ff" opacity="0">Z z z</text>
+ <g id="pops"></g>
+</svg>
+</div>
+<aside class="side">
+ <div class="box log"><svg viewBox="-30 -95 60 100" aria-hidden="true"><path d="M-22,-14 Q-28,-60 0,-66 Q28,-60 22,-14 Q0,-6 -22,-14Z" fill="#6fe3b4"/><line x1="-8" y1="-63" x2="-16" y2="-84" stroke="#3bb58a" stroke-width="3"/><line x1="8" y1="-63" x2="16" y2="-84" stroke="#3bb58a" stroke-width="3"/><circle cx="-16" cy="-86" r="5" fill="#ff6b4a"/><circle cx="16" cy="-86" r="5" fill="#ff6b4a"/><circle cx="0" cy="-42" r="14" fill="#fff"/><circle cx="3" cy="-42" r="6.5" fill="#1d2b30"/></svg>
+  <div><p id="msg">Zib: Xin chào!</p><p id="msg2">Bấm vào đồ vật để Zib đi tới và dùng nó.</p></div></div>
+ <div class="box inv" id="inv"></div>
+ <div class="box bondr"><span>Gắn kết</span><div class="bar"><i id="bBar" style="width:0"></i></div><b id="bVal">0</b></div>
+ <div class="box stats" id="stats"></div>
+</aside>
+</main>
+</div>
+<div class="ov" id="ov" hidden></div><div id="toast" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n),pk=a=>a[R(a.length)],cl=v=>Math.max(0,Math.min(100,v)),shuf=a=>a.slice().sort(()=>Math.random()-.5);
+const FY=[300,560],TUBE=490,YPD=2,DAYLEN=10;
+const ROOMS=[{n:'Phòng ngủ',x:40,f:0,c:'#e9c3da',w2:'#d9a9c6'},{n:'Phòng khách',x:340,f:0,c:'#f2e2a6',w2:'#e3cd85'},{n:'Phòng tắm',x:640,f:0,c:'#bfe8e6',w2:'#9fd6d3'},
+ {n:'Bếp',x:40,f:1,c:'#f6cfae',w2:'#e8b48c'},{n:'Vườn thủy canh',x:340,f:1,c:'#c6e6c3',w2:'#a6d3a3'},{n:'Buồng lái',x:640,f:1,c:'#b4cdea',w2:'#93b3da'}];
+const ST=[['hp','Sức khỏe',0],['no','No bụng',0],['sach','Sạch sẽ',0],['nl','Năng lượng',0],['vui','Vui vẻ',0],
+ ['tri','Trí tuệ',1],['sang','Sáng tạo',1],['the','Thể lực',1],['xa','Xã giao',1],['can','Can đảm',1],['tot','Tốt bụng',1],['to','Tò mò',1],['ky','Kỷ luật',1]];
+const SC={hp:'#ff7a93',no:'#ffb03a',sach:'#5ec8ff',nl:'#ffd84a',vui:'#6fe3b4',tri:'#9fb8ff',sang:'#ff9ad6',the:'#ff8f5a',xa:'#7fe0ff',can:'#ffcf6b',tot:'#b9f27c',to:'#c9a7ff',ky:'#a9c1cc'};
+const SN=Object.fromEntries(ST.map(s=>[s[0],s[1]])),PERS=ST.filter(s=>s[2]).map(s=>s[0]);
+const MEAN={hungry:'Đói',thirsty:'Khát',cold:'Lạnh',dirty:'Bẩn, muốn tắm',bored:'Buồn chán',tired:'Buồn ngủ',thanks:'Cảm ơn',night:'Chúc ngủ ngon',love:'Yêu thương'};
+const NAMES=['Bin','Mít','Na','Tũn','Su','Bơ','Cốm','Khoai','Mochi','Lu','Bống','Tí','Sóc','Gạo','Kem','Nấm','Bắp','Chíp','Đậu','Mèo','Tôm','Ổi'];
+const SKIN=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac'],HAIR=['#5a3825','#1f1a17','#a0522d','#e8c26a','#b33a1d'];
+// ---------- food ----------
+const ING={trung:{n:'Trứng',c:'#fff3d6',p:4,fx:{no:12,the:1}},bot:{n:'Bột mì',c:'#f3e4c4',p:3,fx:{no:14}},gao:{n:'Gạo',c:'#ffffff',p:3,fx:{no:16,ky:1}},cachua:{n:'Cà chua',c:'#e8473b',p:4,fx:{no:6,hp:2}},
+ sua:{n:'Sữa',c:'#dfeeff',p:5,fx:{no:8,hp:2}},thit:{n:'Thịt nhân tạo',c:'#c0574a',p:8,fx:{no:20,the:1}},rau:{n:'Rau xanh',c:'#5cb85c',p:4,fx:{no:6,hp:3}},
+ mat:{n:'Mật ong sao chổi',c:'#f5b82e',r:1,fx:{vui:6,nl:8}},nam:{n:'Nấm tinh vân',c:'#9a7ad9',r:1,fx:{tri:2,to:2,no:6}},phomai:{n:'Phô mai mặt trăng',c:'#ffe27a',r:1,fx:{vui:5,no:10}},qua:{n:'Quả sao băng',c:'#ff8fb1',r:1,fx:{sang:2,vui:4}},muoi:{n:'Muối thiên thạch',c:'#bfe8ff',r:1,fx:{can:2,hp:2}}};
+const RAW=Object.keys(ING).filter(k=>!ING[k].r),RARE=Object.keys(ING).filter(k=>ING[k].r);
+const METH={chien:'Chiên',nuong:'Nướng',luoc:'Luộc, hấp',tron:'Trộn',xay:'Xay'};
+const RX=[['Trứng chiên','chien','trung'],['Trứng luộc','luoc','trung'],['Trứng nướng than','nuong','trung'],['Bánh mì','nuong','bot'],['Bánh bột chiên','chien','bot'],['Mì sợi','luoc','bot'],['Cơm trắng','luoc','gao'],['Cơm cháy giòn','chien','gao'],['Bỏng gạo','nuong','gao'],['Sữa gạo','xay','gao'],
+ ['Cà chua nướng','nuong','cachua'],['Nước ép cà chua','xay','cachua'],['Cà chua chiên giòn','chien','cachua'],['Cà chua thái lát','tron','cachua'],['Sữa nóng','luoc','sua'],['Sữa lắc','xay','sua'],['Thịt chiên giòn','chien','thit'],['Thịt nướng','nuong','thit'],['Thịt luộc','luoc','thit'],['Rau luộc','luoc','rau'],
+ ['Rau xào','chien','rau'],['Salad rau xanh','tron','rau'],['Sinh tố rau xanh','xay','rau'],['Mật ong ấm','luoc','mat'],['Nấm tinh vân nướng','nuong','nam'],['Phô mai nướng chảy','nuong','phomai'],['Nước ép sao băng','xay','qua'],
+ ['Trứng ốp cà chua','chien','trung cachua'],['Bánh kếp','chien','bot trung'],['Bánh bông lan','nuong','bot trung'],['Mì trứng','luoc','bot trung'],['Cơm chiên trứng','chien','gao trung'],['Cháo trứng','luoc','gao trung'],['Trứng hấp sữa','luoc','sua trung'],['Bánh flan','nuong','sua trung'],
+ ['Trứng chiên thịt','chien','thit trung'],['Trứng xào rau','chien','rau trung'],['Bánh pizza đế mỏng','nuong','bot cachua'],['Bánh sữa','nuong','bot sua'],['Bánh bao thịt','luoc','bot thit'],['Bánh mì thịt nướng','nuong','bot thit'],['Mì xào rau','chien','bot rau'],['Cơm cà chua','chien','cachua gao'],
+ ['Cháo sữa','luoc','gao sua'],['Cơm cuộn thịt nướng','nuong','gao thit'],['Cháo thịt','luoc','gao thit'],['Cơm trộn rau','tron','gao rau'],['Súp kem cà chua','luoc','cachua sua'],['Thịt sốt cà chua','chien','cachua thit'],['Salad cà chua','tron','cachua rau'],['Sữa lắc cà chua kỳ quặc','xay','cachua sua'],
+ ['Thịt hầm rau','luoc','rau thit'],['Thịt xào rau','chien','rau thit'],['Sinh tố rau sữa','xay','rau sua'],['Bánh gạo sữa nướng','nuong','gao sua'],['Thịt xiên cà chua','nuong','cachua thit'],['Cháo rau','luoc','gao rau'],['Bánh rau nướng','nuong','bot rau'],['Salad trứng lòng đào','tron','rau trung'],
+ ['Bánh mật ong','nuong','bot mat'],['Sữa mật ong','luoc','mat sua'],['Trứng chiên nấm','chien','nam trung'],['Súp nấm sữa','luoc','nam sua'],['Cơm nấm','luoc','gao nam'],['Bánh phô mai','nuong','bot phomai'],['Trứng cuộn phô mai','chien','phomai trung'],['Mì phô mai','luoc','bot phomai'],
+ ['Sinh tố sao băng','xay','qua sua'],['Salad sao băng','tron','qua rau'],['Thịt nướng muối thiên thạch','nuong','muoi thit'],['Trứng luộc chấm muối sao','luoc','muoi trung'],['Cà chua muối sao','tron','cachua muoi'],['Thịt xào nấm','chien','nam thit'],['Rau nướng phô mai','nuong','phomai rau'],['Sữa lắc mật ong','xay','mat sua'],['Trứng nướng mật ong','nuong','mat trung'],
+ ['Bánh mì trứng thịt','nuong','bot thit trung'],['Pizza thập cẩm','nuong','bot cachua thit'],['Bánh kem bông lan','nuong','bot sua trung'],['Cơm chiên thập cẩm','chien','gao rau trung'],['Cháo thịt rau','luoc','gao rau thit'],['Mì Ý sốt cà','luoc','bot cachua thit'],['Súp thịt rau cà','luoc','cachua rau thit'],['Salad trứng cà chua','tron','cachua rau trung'],
+ ['Bánh xèo','chien','bot rau trung'],['Trứng ốp la đủ món','chien','rau thit trung'],['Sinh tố ba màu','xay','cachua rau sua'],['Pudding gạo','luoc','gao sua trung'],['Lasagna mặt trăng','nuong','bot phomai thit'],['Pizza phô mai mặt trăng','nuong','bot cachua phomai'],['Bánh sữa mật ong','nuong','bot mat sua'],
+ ['Súp nấm tinh vân','luoc','nam rau sua'],['Cơm nấm phô mai','luoc','gao nam phomai'],['Bít tết thiên thạch','nuong','muoi rau thit'],['Bánh sao băng mật ong','nuong','bot mat qua'],['Sinh tố thiên hà','xay','mat qua sua'],['Salad vũ trụ','tron','nam qua rau'],['Trứng cuộn nấm phô mai','chien','nam phomai trung'],['Cơm chiên muối sao','chien','gao muoi trung'],['Bánh Ngũ Tinh huyền thoại','nuong','mat phomai qua'],
+ ['Trứng chiên đôi','chien','trung trung'],['Thịt chiên xù','chien','bot thit'],['Cơm chiên thịt','chien','gao thit'],['Cơm chiên rau','chien','gao rau'],['Trứng chiên sữa béo','chien','sua trung'],['Bánh rán sữa','chien','bot sua'],['Bánh rán mật ong','chien','bot mat'],['Nấm chiên giòn','chien','nam'],['Phô mai que','chien','bot phomai'],['Phô mai chiên','chien','phomai'],['Thịt rim mật ong','chien','mat thit'],['Trứng chiên sốt cà thịt','chien','cachua thit trung'],['Cơm chiên dương châu','chien','gao thit trung'],['Rau xào nấm','chien','nam rau'],['Thịt xào nấm rau','chien','nam rau thit'],['Bánh xèo nhân thịt','chien','bot thit trung'],['Thịt chiên muối sao','chien','muoi thit'],['Rau xào muối sao','chien','muoi rau'],['Gạo rang muối sao','chien','gao muoi'],['Cơm chiên cà chua trứng','chien','cachua gao trung'],['Cơm chiên phô mai','chien','gao phomai'],['Mì xào thịt rau','chien','bot rau thit'],['Quả sao băng rán caramel','chien','qua'],['Bánh rán sao băng','chien','bot qua'],['Cà chua chiên phô mai','chien','cachua phomai'],['Trứng cuộn rau phô mai','chien','phomai rau trung'],['Rau củ nướng','nuong','rau'],['Bánh mì gối','nuong','bot bot'],['Bánh quy mật ong','nuong','bot mat trung'],['Bánh gạo trứng nướng','nuong','gao trung'],['Sườn nướng khổng lồ','nuong','thit thit'],['Thịt cuộn rau nướng','nuong','rau thit'],['Nấm nướng phô mai','nuong','nam phomai'],['Nấm nhồi thịt','nuong','nam thit'],['Cà chua nhồi thịt trứng','nuong','cachua thit trung'],['Pizza rau xanh','nuong','bot cachua rau'],['Pizza trứng','nuong','bot cachua trung'],['Bánh mì phô mai trứng','nuong','bot phomai trung'],['Bánh mì muối thiên thạch','nuong','bot muoi'],['Sao băng nướng mật ong','nuong','mat qua'],['Bánh kem sao băng','nuong','bot qua sua'],['Kẹo mật ong','nuong','mat'],['Bỏng gạo mật ong','nuong','gao mat'],['Bánh nấm','nuong','bot nam'],['Cơm nướng phô mai','nuong','gao phomai'],['Rau đút lò sốt sữa','nuong','rau sua'],['Cà chua hầm','luoc','cachua'],['Nước dùng nấm','luoc','nam'],['Mì nước thịt rau','luoc','bot rau thit'],['Mì rau','luoc','bot rau'],['Mì cà chua','luoc','bot cachua'],['Canh cà chua trứng','luoc','cachua trung'],['Canh rau trứng','luoc','rau trung'],['Súp thịt cà chua','luoc','cachua thit'],['Cháo cà chua','luoc','cachua gao'],['Cơm nồi lớn','luoc','gao gao'],['Lẩu thập cẩm','luoc','nam rau thit'],['Súp phô mai','luoc','phomai sua'],['Canh nấm rau','luoc','nam rau'],['Chè sao băng','luoc','mat qua'],['Chè gạo mật ong','luoc','gao mat'],['Bánh bao nhân thịt trứng','luoc','bot thit trung'],['Cháo nấm thịt','luoc','gao nam thit'],['Trứng hấp nấm','luoc','nam trung'],['Thịt luộc chấm muối sao','luoc','muoi thit'],['Rau luộc chấm muối sao','luoc','muoi rau'],['Chè sữa sao băng','luoc','qua sua'],['Gỏi thịt nhân tạo','tron','rau thit'],['Salad phô mai','tron','phomai rau'],['Salad nấm','tron','nam rau'],['Gỏi trộn thập cẩm','tron','cachua rau thit'],['Cơm trộn trứng','tron','gao trung'],['Cơm trộn cà chua','tron','cachua gao'],['Salad sao băng mật ong','tron','mat qua'],['Rau trộn mật ong','tron','mat rau'],['Caprese mặt trăng','tron','cachua phomai'],['Rau trộn muối sao','tron','muoi rau'],['Sữa lắc trứng','xay','sua trung'],['Sinh tố mật ong','xay','mat'],['Sinh tố cà chua rau','xay','cachua rau'],['Sinh tố gạo sữa','xay','gao sua'],['Sinh tố sao băng rau','xay','qua rau'],['Sữa lắc phô mai','xay','phomai sua'],['Nước ép rau mật ong','xay','mat rau'],['Sữa lắc gấp đôi','xay','sua sua'],['Nước ép cà chua mật ong','xay','cachua mat'],['Sinh tố gạo mật ong','xay','gao mat sua']
+].map(([n,m,i],id)=>({id,n,m,ing:i.split(' ').sort()}));
+const RXK=Object.fromEntries(RX.map(r=>[r.m+':'+r.ing.join('+'),r.id]));
+const isDrink=r=>r.m==='xay'||(r.m==='luoc'&&r.ing.every(k=>k==='sua'||k==='mat'));
+function dishFx(r){const f={};r.ing.forEach(k=>{for(const s in ING[k].fx)f[s]=(f[s]||0)+ING[k].fx[s]});
+ const M={chien:{vui:2,hp:-1},nuong:{vui:2},luoc:{hp:2},tron:{hp:2},xay:{hp:1}}[r.m];for(const s in M)f[s]=(f[s]||0)+M[s];
+ if(r.m==='xay'||r.m==='tron')f.no=Math.round((f.no||0)*.8);const n=r.ing.length;if(n>1)f.vui=(f.vui||0)+(n===2?2:5);if(n===3)f.hp=(f.hp||0)+2;return f}
+const plate=cs=>'<ellipse cx="0" cy="7" rx="21" ry="9" fill="#fff" stroke="#aab" stroke-width="2"/>'+cs.map((c,i)=>`<circle cx="${(i-(cs.length-1)/2)*11}" cy="${-1-(i%2)*4}" r="8.5" fill="${c}" stroke="#0004"/>`).join('');
+const glass=c=>`<path d="M-11,-16 H11 L8,16 H-8Z" fill="#e6f7fb88" stroke="#6aa8b8" stroke-width="2"/><path d="M-10,-5 H10 L8,16 H-8Z" fill="${c}"/><rect x="3" y="-22" width="3" height="16" fill="#ff6b4a" transform="rotate(15)"/>`;
+const ITEMS={
+ ly:{n:'Ly rỗng',d:'<path d="M-11,-16 H11 L8,16 H-8Z" fill="#e6f7fb88" stroke="#6aa8b8" stroke-width="2"/>'},
+ nuoc:{n:'Ly nước',d:'<path d="M-11,-16 H11 L8,16 H-8Z" fill="#e6f7fb88" stroke="#6aa8b8" stroke-width="2"/><path d="M-10,-6 H10 L8,16 H-8Z" fill="#5ec8ff"/>'},
+ thach:{n:'Thạch phát sáng',d:'<path d="M-15,12 Q-18,-14 0,-16 Q18,-14 15,12Z" fill="#c6ff3a" stroke="#7aa61a" stroke-width="2"/><circle cx="-4" cy="-4" r="3" fill="#fff"/>'},
+ nhien_lieu:{n:'Nhiên liệu xanh',d:'<rect x="-12" y="-16" width="24" height="32" rx="6" fill="#2f6f5a"/><rect x="-7" y="-10" width="14" height="22" rx="4" fill="#4dffb0"/><rect x="-4" y="-21" width="8" height="6" fill="#555"/>'},
+ bong:{n:'Quả bóng',d:'<circle r="16" fill="#ff5252" stroke="#8a2020" stroke-width="2"/><path d="M-16,0 H16" stroke="#fff" stroke-width="4"/><circle r="5" fill="#fff" stroke="#8a2020" stroke-width="2"/>'},
+ thuoc:{n:'Thuốc',d:'<rect x="-11" y="-14" width="22" height="30" rx="4" fill="#fff" stroke="#c0392b" stroke-width="2"/><rect x="-12" y="-20" width="24" height="7" rx="2" fill="#c0392b"/><path d="M-5,2 H5 M0,-3 V7" stroke="#c0392b" stroke-width="3"/>'},
+ banh:{n:'Bánh kem',d:'<rect x="-17" y="-4" width="34" height="18" rx="3" fill="#ffb3c7" stroke="#c46a85" stroke-width="2"/><path d="M-17,-2 Q-8,4 0,-2 Q8,4 17,-2" stroke="#fff" stroke-width="3" fill="none"/><rect x="-2" y="-16" width="4" height="12" fill="#5ab0ff"/><circle cx="0" cy="-18" r="3" fill="#ffd84a"/>'},
+ vitamin:{n:'Vitamin',d:'<rect x="-14" y="-7" width="28" height="14" rx="7" fill="#ffd84a" stroke="#b38a00" stroke-width="2"/><rect x="0" y="-7" width="14" height="14" rx="7" fill="#ff8f5a"/>'}};
+function info(it){if(!it)return null;if(it.startsWith('d:')){const id=it.slice(2);if(id==='fail')return{n:'Món cháy khét',d:plate(['#2a2a2a','#3a3030'])};const r=RX[+id];if(!r)return null;return{n:r.n,d:isDrink(r)?glass(ING[r.ing[r.ing.length-1]].c):plate(r.ing.map(k=>ING[k].c))}}return ITEMS[it]||null}
+// ---------- shop ----------
+const OUT={
+ tee:{n:'Áo thun vàng',p:0,c:'#ffcc33',a:'<path d="M0,-28 l1.5,3 3.3.4-2.4,2.3.6,3.3-3-1.6-3,1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#fff" opacity=".8"/>',d:'Đồ mặc thường ngày.'},
+ sweater:{n:'Áo len đỏ',p:40,c:'#d94a4a',a:'<path d="M-10,-28 H10 M-10,-21 H10" stroke="#fff" stroke-width="2.5"/><path d="M-6,-35 Q0,-31 6,-35" stroke="#a83030" stroke-width="3" fill="none"/>',d:'Không bao giờ bị lạnh.'},
+ sport:{n:'Đồ thể thao',p:60,c:'#3a7bd5',b:'the',a:'<rect x="-2" y="-35" width="4" height="22" fill="#fff"/><rect x="-15.5" y="-62" width="31" height="5" rx="2.5" fill="#ff5252" class="ol1"/>',d:'Thể lực tăng nhanh gấp rưỡi.'},
+ lab:{n:'Áo blouse trắng',p:60,c:'#9fd0ff',b:'tri',a:'<path d="M-12,-35 H-4 L-2,-12 H-12Z" fill="#fff" class="ol1"/><path d="M12,-35 H4 L2,-12 H12Z" fill="#fff" class="ol1"/><circle cx="-5" cy="-50" r="4.6" fill="#bfe8ff" fill-opacity=".25" stroke="#2b2238" stroke-width="1.6"/><circle cx="5" cy="-50" r="4.6" fill="#bfe8ff" fill-opacity=".25" stroke="#2b2238" stroke-width="1.6"/>',d:'Trí tuệ tăng nhanh gấp rưỡi.'},
+ artist:{n:'Áo yếm họa sĩ',p:60,c:'#f6f0e6',b:'sang',a:'<rect x="-9" y="-26" width="18" height="13" rx="2" fill="#4a7ab5" class="ol1"/><rect x="-8" y="-35" width="3" height="10" fill="#4a7ab5"/><rect x="5" y="-35" width="3" height="10" fill="#4a7ab5"/><circle cx="-4" cy="-20" r="2" fill="#e2553a"/><circle cx="3" cy="-17" r="2" fill="#ffd84a"/><ellipse cx="3" cy="-64" rx="14" ry="5" fill="#c0392b" class="ol1"/><circle cx="3" cy="-69" r="2" fill="#c0392b"/>',d:'Sáng tạo tăng nhanh gấp rưỡi.'},
+ suit:{n:'Vest lịch lãm',p:80,c:'#2b2f3a',b:'xa',a:'<path d="M-5,-35 L0,-28 L5,-35Z" fill="#fff"/><path d="M-1.8,-30 H1.8 L3,-18 L0,-14 L-3,-18Z" fill="#c0392b"/>',d:'Xã giao tăng nhanh gấp rưỡi.'},
+ space:{n:'Bộ đồ phi hành',p:100,c:'#e8eef2',b:'can',a:'<rect x="-5" y="-31" width="10" height="7" rx="2" fill="#ff6b4a" class="ol1"/><circle cx="0" cy="-50" r="20" fill="#bfe8ff" fill-opacity=".28" stroke="#fff" stroke-width="2.5"/><path d="M-12,-61 q6,-8 14,-7" stroke="#fff" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"/>',d:'Can đảm tăng nhanh gấp rưỡi. Mở khóa đi bộ ngoài không gian.'}};
+const UPG={books:{n:'Kệ sách',p:50,d:'Đọc sách ở phòng ngủ: Trí tuệ, Tò mò.'},easel:{n:'Giá vẽ',p:50,d:'Vẽ tranh ở phòng khách: Sáng tạo, Vui vẻ.'},gym:{n:'Máy tập',p:50,d:'Tập thể dục ở vườn: Thể lực, Kỷ luật.'},scope:{n:'Kính thiên văn',p:70,d:'Ngắm sao ở buồng lái: Tò mò, Can đảm.'},
+ night:{n:'Đèn ngủ',p:35,d:'Trẻ con không sợ tối nữa. Ngủ qua đêm hồi thêm 5 Sức khỏe.'},fridge2:{n:'Tủ lạnh lớn',p:40,d:'Trạm tiếp tế không bao giờ hết trứng, mỗi sáng thêm 1 trứng.'},air:{n:'Máy lọc không khí',p:60,d:'Con người bẩn chậm hơn một nửa.'},bed2:{n:'Giường êm',p:60,d:'Ngủ qua đêm hồi thêm 10 Sức khỏe.'},trans:{n:'Máy phiên dịch',p:120,d:'Tự dịch một từ lạ sau 10 giây.'}};
+const CONS={thuoc:{p:25,d:'+30 Sức khỏe'},banh:{p:20,d:'+25 Vui vẻ, +20 No bụng. Chữa được đói.'},vitamin:{p:15,d:'+10 Sức khỏe, +15 Năng lượng'}};
+const SHD=(rx)=>`<ellipse cx="0" cy="0" rx="${rx}" ry="4" fill="#2b2238" opacity=".18"/>`;
+const OBJ=[
+ {id:'fridge',n:'Tủ lạnh',x:88,f:1,h:[-30,-116,60,116],a:SHD(30)+'<rect x="-28" y="-112" width="56" height="112" rx="9" fill="url(#white)" class="ol"/><path d="M-28,-74 H28" class="ol" fill="none"/><rect x="15" y="-104" width="5" height="22" rx="2.5" fill="#9aaab3" class="ol1"/><rect x="15" y="-66" width="5" height="34" rx="2.5" fill="#9aaab3" class="ol1"/><rect x="-23" y="-107" width="6" height="28" rx="3" fill="#fff"/><rect x="-23" y="-69" width="6" height="56" rx="3" fill="#fff" opacity=".8"/><circle cx="-6" cy="-92" r="5" fill="#ff6b4a" class="ol1"/><circle cx="4" cy="-98" r="4" fill="#5ab0ff" class="ol1"/><g transform="rotate(-7 -4 -48)"><rect x="-14" y="-60" width="20" height="24" fill="#fff" class="ol1"/><circle cx="-4" cy="-51" r="5" fill="#6fe3b4"/><circle cx="-3" cy="-52" r="2" fill="#fff"/><path d="M-10,-41 h12" stroke="#ff8fb1" stroke-width="2"/></g>'},
+ {id:'blender',n:'Máy xay',x:168,f:1,h:[-20,-112,40,112],a:'<rect x="-15" y="-66" width="30" height="14" rx="4" fill="#5b6f86" class="ol"/><circle cx="0" cy="-59" r="3" fill="#6fe3b4" class="ol1"/><path d="M-12,-104 H12 L9,-66 H-9Z" fill="#e6f7fb" fill-opacity=".55" class="ol"/><path d="M-10.4,-87 H10.4 L9.1,-67.5 H-9.1Z" fill="#ff8fb1" opacity=".85"/><path d="M-7,-100 V-72" stroke="#fff" stroke-width="3" opacity=".75" stroke-linecap="round"/><rect x="-14" y="-111" width="28" height="8" rx="3" fill="#5b6f86" class="ol"/>'},
+ {id:'stove',n:'Bếp & lò nướng',x:250,f:1,h:[-40,-80,80,80],a:'<rect x="-39" y="-60" width="78" height="9" rx="3" fill="#3a3a48" class="ol"/><ellipse cx="-18" cy="-61" rx="11" ry="3" fill="none" stroke="#ff6b4a" stroke-width="2.5"/><ellipse cx="18" cy="-61" rx="11" ry="3" fill="none" stroke="#ff6b4a" stroke-width="2.5"/><rect x="-31" y="-46" width="62" height="40" rx="6" fill="#4a4a5c" class="ol"/><rect x="-23" y="-39" width="46" height="21" rx="5" fill="url(#ovenG)" class="ol1"/><path d="M-19,-35 l10,-0" stroke="#fff" stroke-width="2.5" opacity=".6" stroke-linecap="round"/><circle cx="-16" cy="-11" r="3" fill="#c9d6dc" class="ol1"/><circle cx="0" cy="-11" r="3" fill="#c9d6dc" class="ol1"/><circle cx="16" cy="-11" r="3" fill="#c9d6dc" class="ol1"/><g id="steam" opacity="0"><path class="steam" d="M-12,-66 q6,-8 0,-16 M8,-66 q6,-8 0,-16" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>'},
+ {id:'shelf',n:'Kệ ly',x:312,f:1,pick:'ly',lb:-182,h:[-24,-180,48,40],a:'<rect x="-27" y="-149" width="54" height="7" rx="2" fill="url(#woodG)" class="ol"/><path d="M-19,-142 v7 l6,-7 M19,-142 v7 l-6,-7" class="ol1" fill="none"/><path d="M-22,-172 h12 l-2,23 h-8z" fill="#e6f7fb" class="ol1"/><path d="M-18.5,-168 v14" stroke="#fff" stroke-width="2"/><path d="M-6,-166 h11 l-2,17 h-7z" fill="#ffd6e0" class="ol1"/><path d="M10,-157 h12 l-2,8 h-8z" fill="#c8653c" class="ol1"/><path d="M16,-157 q-7,-9 -2,-15 q7,4 2,15" fill="#5cb85c" class="ol1"/>'},
+ {id:'plant',n:'Cây thạch phát sáng',x:392,f:1,pick:'thach',h:[-34,-112,68,112],a:SHD(28)+'<g class="glow"><circle cx="-12" cy="-74" r="22" fill="url(#halo)"/><circle cx="10" cy="-92" r="24" fill="url(#halo)"/></g><path d="M-6,-40 Q-14,-60 -12,-72 M3,-40 Q10,-70 10,-90 M0,-40 Q6,-50 4,-58" stroke="#2b2238" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-6,-40 Q-14,-60 -12,-72 M3,-40 Q10,-70 10,-90 M0,-40 Q6,-50 4,-58" stroke="#4f9e45" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-9,-52 q-16,-4 -19,-16 q15,1 19,16Z" fill="#5cb85c" class="ol1"/><path d="M7,-66 q16,-6 20,-18 q-15,1 -20,18Z" fill="#5cb85c" class="ol1"/><circle cx="-12" cy="-75" r="10" fill="url(#jelly)" class="ol1"/><circle cx="10" cy="-93" r="12" fill="url(#jelly)" class="ol1"/><circle cx="4" cy="-59" r="7" fill="url(#jelly)" class="ol1"/><circle cx="-15" cy="-78" r="2.5" fill="#fff"/><circle cx="6" cy="-97" r="3" fill="#fff"/><path d="M-24,-36 H24 L19,0 H-19Z" fill="#c8653c" class="ol"/><rect x="-27" y="-43" width="54" height="10" rx="3" fill="#dc7a4c" class="ol"/><path d="M-16,-28 v20" stroke="#e8966c" stroke-width="3" stroke-linecap="round"/>'},
+ {id:'gym',n:'Máy tập',x:556,f:1,req:'gym',h:[-28,-74,56,74],a:SHD(28)+'<rect x="-28" y="-16" width="56" height="14" rx="6" fill="#3a3a48" class="ol"/><rect x="-22" y="-14" width="44" height="5" rx="2" fill="#6b7f8f"/><path d="M18,-14 L24,-58" stroke="#2b2238" stroke-width="8" stroke-linecap="round"/><path d="M18,-14 L24,-58" stroke="#9aaab3" stroke-width="4" stroke-linecap="round"/><rect x="11" y="-73" width="28" height="15" rx="4" fill="#3a3a48" class="ol"/><rect x="15" y="-70" width="13" height="8" rx="2" fill="#6fe3b4"/><circle cx="33" cy="-66" r="2.5" fill="#ff6b4a"/>'},
+ {id:'toys',n:'Thùng đồ chơi',x:612,f:1,pick:'bong',h:[-26,-62,52,62],a:SHD(26)+'<circle cx="-7" cy="-42" r="11" fill="#ff5252" class="ol"/><path d="M-17,-44 Q-7,-38 3,-44" stroke="#fff" stroke-width="3" fill="none"/><g transform="rotate(10 12 -50)"><rect x="5" y="-58" width="15" height="15" rx="2" fill="#5ab0ff" class="ol1"/><text x="12.5" y="-46" class="jt" style="fill:#fff;font-size:11px">A</text></g><rect x="-25" y="-40" width="50" height="40" rx="6" fill="#f08a5d" class="ol"/><path d="M-25,-28 H25" stroke="#c8653c" stroke-width="3"/><path d="M-18,-19 h14" stroke="#ffd2b8" stroke-width="3.5" stroke-linecap="round"/><circle cx="14" cy="-14" r="4" fill="#ffd84a" class="ol1"/>'},
+ {id:'fuel',n:'Nhiên liệu',x:690,f:1,pick:'nhien_lieu',lb:-130,h:[-22,-96,44,96],a:SHD(24)+'<rect x="-21" y="-94" width="42" height="94" rx="14" fill="url(#metal)" class="ol"/><rect x="-13" y="-82" width="26" height="62" rx="9" fill="url(#fuelL)" class="ol1 glow"/><g class="bubl" fill="#fff" opacity=".8"><circle cx="-4" cy="-30" r="3"/><circle cx="5" cy="-44" r="2"/><circle cx="-2" cy="-58" r="2.4"/></g><path d="M-8,-78 V-30" stroke="#fff" stroke-width="3" opacity=".55" stroke-linecap="round"/><rect x="-21" y="-14" width="42" height="7" fill="url(#pHaz)" class="ol1"/><rect x="-6" y="-100" width="12" height="8" rx="2" fill="#5b6f86" class="ol1"/>'},
+ {id:'scope',n:'Kính thiên văn',x:738,f:1,req:'scope',lb:-100,h:[-30,-92,60,92],a:SHD(22)+'<path d="M-16,0 L0,-42 L16,0 M0,-42 V0" stroke="#2b2238" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-16,0 L0,-42 L16,0 M0,-42 V0" stroke="#9aaab3" stroke-width="3.5" fill="none" stroke-linecap="round"/><g transform="rotate(-25 0 -50)"><rect x="-32" y="-60" width="58" height="18" rx="8" fill="url(#metal)" class="ol"/><rect x="22" y="-64" width="12" height="26" rx="4" fill="#5b6f86" class="ol"/><rect x="-24" y="-56" width="8" height="10" rx="2" fill="#ff6b4a"/></g>'},
+ {id:'thermo',n:'Nhiệt kế',x:814,f:1,lb:-78,h:[-28,-150,56,58],a:'<circle cx="0" cy="-120" r="26" fill="url(#metal)" class="ol"/><circle cx="0" cy="-120" r="19.5" fill="#152229" class="ol1"/><path d="M-13,-106 A18 18 0 0 1 -16,-128" stroke="#7fd0ff" stroke-width="3" fill="none"/><path d="M13,-106 A18 18 0 0 0 16,-128" stroke="#ff8f5a" stroke-width="3" fill="none"/><text id="thermoT" x="0" y="-115" class="tt" fill="#ffb060">25°</text>'},
+ {id:'sun',n:'Công tắc mặt trời',x:872,f:1,lb:-158,h:[-24,-154,48,66],a:'<rect x="-21" y="-152" width="42" height="64" rx="8" fill="#2f3f4a" class="ol"/><g stroke="#ffd84a" stroke-width="2" opacity=".5" stroke-linecap="round"><path d="M-13,-136 h-4 M13,-136 h4 M0,-147 v-3 M-9,-145 l-2,-2 M9,-145 l2,-2"/></g><circle id="sunLed" cx="0" cy="-136" r="7.5" fill="#ffd84a" class="ol1"/><rect x="-6" y="-125" width="12" height="32" rx="6" fill="#152229"/><rect id="sunLev" x="-4" y="-120" width="8" height="22" rx="3" fill="#e7eef2" class="ol1"/>'},
+ {id:'airlock',n:'Cửa khoang',x:924,f:1,lb:-104,h:[-16,-100,32,100],a:'<rect x="-15" y="-99" width="30" height="99" rx="9" fill="url(#pHaz)" class="ol"/><rect x="-10" y="-93" width="20" height="88" rx="6" fill="url(#metal)" class="ol1"/><circle cx="0" cy="-64" r="7" fill="#0b1a24" class="ol1"/><circle cx="-2" cy="-66" r="2" fill="#fff"/><rect x="-3" y="-40" width="6" height="12" rx="2" fill="#ff6b4a" class="ol1"/>'},
+ {id:'bed',n:'Giường',x:125,f:0,h:[-72,-64,144,64],a:SHD(72)+'<rect x="-74" y="-78" width="15" height="78" rx="6" fill="url(#woodG)" class="ol"/><circle cx="-66.5" cy="-70" r="3" fill="#ffd84a" class="ol1"/><rect x="-70" y="-34" width="140" height="22" rx="7" fill="#8a6a9a" class="ol"/><rect x="-64" y="-13" width="9" height="13" rx="2" fill="#6a4a7a" class="ol1"/><rect x="55" y="-13" width="9" height="13" rx="2" fill="#6a4a7a" class="ol1"/><rect x="-66" y="-46" width="132" height="14" rx="6" fill="#fff" class="ol"/><rect x="-62" y="-61" width="31" height="17" rx="8" fill="#ffe1ef" class="ol"/><path d="M-26,-51 H62 Q68,-51 68,-45 V-30 H-26Z" fill="#ff8fb1" class="ol"/><path d="M-26,-45 H68" stroke="#fff" stroke-width="3" opacity=".7"/><g fill="#fff" opacity=".75"><circle cx="0" cy="-37" r="2"/><circle cx="22" cy="-35" r="1.6"/><circle cx="44" cy="-38" r="2"/><circle cx="58" cy="-34" r="1.5"/></g>'},
+ {id:'books',n:'Kệ sách',x:222,f:0,req:'books',lb:-112,h:[-22,-104,44,104],a:SHD(24)+'<rect x="-23" y="-101" width="46" height="101" rx="4" fill="url(#woodG)" class="ol"/><rect x="-18" y="-96" width="36" height="88" fill="#6b4228"/><path d="M-18,-68 H18 M-18,-36 H18" stroke="#2b2238" stroke-width="3"/><rect x="-16" y="-94" width="6" height="25" rx="1" fill="#e2553a" class="ol1"/><rect x="-9" y="-91" width="7" height="22" rx="1" fill="#5ab0ff" class="ol1"/><rect x="-1" y="-89" width="6" height="20" rx="1" fill="#ffd84a" class="ol1" transform="rotate(12 2 -79)"/><path d="M10,-80 h6 v10 h-6z M13,-80 v-6 M9,-86 h8" fill="#ffd84a" stroke="#2b2238" stroke-width="1.5"/><rect x="-15" y="-63" width="8" height="26" rx="1" fill="#6fe3b4" class="ol1"/><rect x="-6" y="-61" width="6" height="24" rx="1" fill="#b07ad9" class="ol1"/><rect x="1" y="-59" width="8" height="22" rx="1" fill="#ff8fb1" class="ol1"/><rect x="-14" y="-31" width="22" height="9" rx="1" fill="#5ab0ff" class="ol1"/><rect x="-12" y="-22" width="24" height="9" rx="1" fill="#e2553a" class="ol1"/>'},
+ {id:'ward',n:'Tủ quần áo',x:294,f:0,h:[-30,-134,60,134],a:SHD(30)+'<rect x="-30" y="-130" width="60" height="130" rx="6" fill="url(#woodG)" class="ol"/><rect x="-25" y="-122" width="23" height="110" rx="4" fill="#bd8459" class="ol1"/><rect x="2" y="-122" width="23" height="110" rx="4" fill="#bd8459" class="ol1"/><circle cx="-6" cy="-66" r="3" fill="#ffd84a" class="ol1"/><circle cx="6" cy="-66" r="3" fill="#ffd84a" class="ol1"/><rect x="-35" y="-137" width="70" height="9" rx="3" fill="#8a5a3a" class="ol"/><rect x="-21" y="-116" width="4" height="96" rx="2" fill="#fff" opacity=".22"/><path d="M-20,-14 h12 M8,-14 h12" stroke="#8a5a3a" stroke-width="2"/>'},
+ {id:'sofa',n:'Ghế sofa',x:398,f:0,h:[-62,-56,124,56],a:SHD(66)+'<rect x="-56" y="-58" width="112" height="34" rx="13" fill="#e57a44" class="ol"/><path d="M0,-55 V-28" stroke="#c45f2f" stroke-width="2.5"/><rect x="-61" y="-33" width="122" height="25" rx="10" fill="#f39a5f" class="ol"/><path d="M0,-31 V-10" stroke="#d9773f" stroke-width="2"/><rect x="-69" y="-46" width="17" height="40" rx="8" fill="#d9692f" class="ol"/><rect x="52" y="-46" width="17" height="40" rx="8" fill="#d9692f" class="ol"/><g transform="rotate(-10 -29 -42)"><rect x="-41" y="-52" width="24" height="19" rx="7" fill="#ffd84a" class="ol1"/></g><rect x="-52" y="-8" width="7" height="8" fill="#6a3a1a" class="ol1"/><rect x="45" y="-8" width="7" height="8" fill="#6a3a1a" class="ol1"/><path d="M-48,-52 q20,-4 40,0" stroke="#fff" stroke-width="3" opacity=".4" fill="none" stroke-linecap="round"/>'},
+ {id:'easel',n:'Giá vẽ',x:548,f:0,req:'easel',h:[-24,-96,48,96],a:SHD(22)+'<path d="M-16,0 L0,-92 L16,0 M0,-92 V0" stroke="#2b2238" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-16,0 L0,-92 L16,0 M0,-92 V0" stroke="#c88a5c" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="-24" y="-87" width="48" height="43" rx="2" fill="#fffaf0" class="ol"/><rect x="-21" y="-84" width="42" height="18" fill="#bfe3ff"/><circle cx="-6" cy="-64" r="10" fill="#6fe3b4" class="ol1"/><circle cx="-6" cy="-66" r="4" fill="#fff"/><circle cx="-5" cy="-66" r="2" fill="#2b2238"/><path d="M6,-50 q6,-12 13,0" fill="#ffd84a" class="ol1"/><circle cx="14" cy="-77" r="4" fill="#ffd84a"/><rect x="-27" y="-45" width="54" height="5" rx="2" fill="#8a5a3a" class="ol1"/>'},
+ {id:'holo',n:'Máy chiếu ba chiều',x:608,f:0,h:[-28,-120,56,120],a:'<path d="M-6,-22 L-28,-114 H28 L6,-22Z" fill="url(#holoG)"/><g class="spin2"><circle cx="0" cy="-84" r="13" fill="#7fe0ff" opacity=".55"/><circle cx="-4" cy="-88" r="4" fill="#fff" opacity=".6"/><ellipse cx="0" cy="-84" rx="23" ry="6" fill="none" stroke="#c4f7ff" stroke-width="2" opacity=".85"/></g><rect x="-17" y="-22" width="34" height="22" rx="6" fill="#3a3a48" class="ol"/><circle cx="-7" cy="-11" r="2.6" fill="#6fe3b4"/><circle cx="0" cy="-11" r="2.6" fill="#ffd84a"/><circle cx="7" cy="-11" r="2.6" fill="#ff6b4a"/><rect x="-10" y="-25" width="20" height="5" rx="2" fill="#7fe0ff" class="ol1"/>'},
+ {id:'tub',n:'Bồn tắm',x:728,f:0,h:[-58,-56,116,56],a:SHD(58)+'<path d="M48,-50 V-68 H34" stroke="#2b2238" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M48,-50 V-68 H34" stroke="#c9d6dc" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M-58,-50 H58 L50,-13 Q47,-5 38,-5 H-38 Q-47,-5 -50,-13Z" fill="url(#white)" class="ol"/><ellipse cx="0" cy="-50" rx="57" ry="7" fill="#e3eef2" class="ol"/><ellipse id="tubC" cx="0" cy="-49" rx="51" ry="4.5" fill="#c6ff3a"/><path d="M-48,-40 Q-46,-18 -34,-13" stroke="#fff" stroke-width="4" fill="none" opacity=".9" stroke-linecap="round"/><circle cx="-42" cy="-2" r="4.5" fill="#ffd84a" class="ol1"/><circle cx="42" cy="-2" r="4.5" fill="#ffd84a" class="ol1"/>'},
+ {id:'valve',n:'Van xả',x:806,f:0,h:[-18,-80,36,80],a:'<rect x="-5" y="-62" width="10" height="62" fill="url(#metal)" class="ol"/><rect x="-8" y="-30" width="16" height="8" rx="2" fill="#9aaab3" class="ol1"/><circle cx="0" cy="-64" r="14" fill="none" stroke="#2b2238" stroke-width="8"/><circle cx="0" cy="-64" r="14" fill="none" stroke="#e2553a" stroke-width="4.5"/><path d="M-13,-64 H13 M0,-77 V-51" stroke="#e2553a" stroke-width="3"/><circle cx="0" cy="-64" r="4" fill="#ffd84a" class="ol1"/>'},
+ {id:'sink',n:'Vòi nước',x:882,f:0,h:[-32,-100,64,100],a:SHD(18)+'<rect x="-9" y="-62" width="18" height="62" rx="4" fill="url(#white)" class="ol"/><path d="M-32,-74 H32 Q30,-56 0,-54 Q-30,-56 -32,-74Z" fill="url(#white)" class="ol"/><path d="M-26,-70 q8,8 20,10" stroke="#fff" stroke-width="3" fill="none"/><path d="M12,-74 V-92 H-6 V-86" stroke="#2b2238" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M12,-74 V-92 H-6 V-86" stroke="#c9d6dc" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="20" cy="-82" r="4" fill="#ff6b4a" class="ol1"/>'}];
+const ACTS={sofa:{v:'ôm nhau trên sofa',fx:{vui:8,tot:2},b:2},holo:{v:'gọi video với các con người khác',fx:{xa:4,vui:4,nl:-3},b:1},books:{v:'đọc sách',fx:{tri:5,to:2,nl:-6},b:1},easel:{v:'vẽ tranh',fx:{sang:5,vui:4,sach:-5,nl:-5},b:1},
+ gym:{v:'tập thể dục',fx:{the:5,ky:2,sach:-8,nl:-10},b:1},scope:{v:'ngắm sao',fx:{to:5,can:1,nl:-3},b:1},airlock:{v:'đi bộ ngoài không gian',fx:{can:6,to:3,nl:-12},out:'space',b:1}};
+const NEEDS={
+ hungry:{cue:'Nó xoa xoa bụng.',hint:'Nó xoa bụng. Nấu một món ăn (không phải đồ uống) ở bếp rồi mang tới cho nó.'},
+ thirsty:{cue:'Nó liếm môi, mồ hôi lấm tấm.',hint:'Nó cần chất lỏng: ly nước ở vòi nước, hoặc đồ uống làm bằng máy xay.'},
+ cold:{cue:'Nó run bần bật.',hint:'Xem nhiệt kế trong buồng lái. Hoặc mặc cho nó thứ gì ấm (tủ quần áo).'},
+ dirty:{cue:'Có mùi lạ và ruồi bay quanh nó.',hint:'Bồn tắm đang chứa gì? Xả đi rồi mở vòi nước.'},
+ bored:{cue:'Nó thở dài nhìn vào khoảng không.',hint:'Cho nó chơi bóng, hoặc rủ nó làm một hoạt động (sofa, máy chiếu, sách...).'},
+ tired:{cue:'Nó dụi mắt rồi lê về giường, nhưng phòng sáng quá.',hint:'Thứ gì trên tàu lúc nào cũng sáng rực? Tìm công tắc của nó.'}};
+// ---------- endings: [title, text, epilogue if close, epilogue if distant] ----------
+const ENDS={
+ scientist:['Nhà khoa học của hai thế giới','{n} dành cả đời nghiên cứu và chế ra động cơ chạy bằng thạch phát sáng. Hành tinh Zorb dựng tượng {n} cạnh tượng Zib, thấp hơn một chút.','Trong bài phát biểu nhận giải, {n} cảm ơn "người mẹ một mắt đã dạy tôi đếm bằng hệ cơ số 7". Zib ngồi hàng đầu, khóc ướt cả ghế.','{n} hiếm khi nhắc đến Zib trong các bài phỏng vấn. Chỉ một lần, khi được hỏi về tuổi thơ, {n} im lặng rất lâu.'],
+ artist:['Nghệ sĩ thiên hà','Tranh của {n} được treo ở bảo tàng của 12 hành tinh. Bức nổi tiếng nhất tên là "Zib đang ngủ", dù Zib khẳng định mình chưa bao giờ ngủ há miệng.','Bức tranh cuối cùng {n} vẽ là Zib đang nấu trứng chiên. Nó được treo ở phòng khách con tàu, không bao giờ bán.','Tranh của {n} toàn những căn phòng trống. Giới phê bình gọi đó là "nỗi cô đơn vũ trụ". Zib biết đó là con tàu.'],
+ athlete:['Nhà vô địch bóng trọng lực','{n} giữ kỷ lục ghi bàn trong không trọng lực suốt 40 mùa giải. Zib vẫn giữ quả bóng đầu tiên trong thùng đồ chơi.','Mỗi lần ghi bàn, {n} lại vẫy tay về phía khán đài, nơi Zib ngồi với tấm biển tự vẽ.','{n} thắng mọi giải đấu, nhưng chưa bao giờ mời Zib đến xem.'],
+ ambassador:['Đại sứ Trái Đất và Zorb','{n} trở thành cầu nối giữa hai giống loài. Nhờ {n}, người Trái Đất biết rằng người Zorb không ăn thịt người, chỉ hơi tò mò.','Hiệp ước hòa bình được ký trên chính con tàu nơi {n} lớn lên. Zib rót nước mời khách: trong vắt, không phát sáng.','{n} xây cầu nối giữa hai hành tinh, nhưng cây cầu về nhà thì đã lâu không ai đi.'],
+ explorer:['Nhà thám hiểm không biết sợ','{n} đặt chân lên 37 hành tinh chưa ai đến. Ở mỗi nơi, {n} cắm một lá cờ vẽ hình Zib.','Từ mỗi hành tinh mới, {n} gửi về cho Zib một viên đá. Kho hàng con tàu giờ đầy đá.','Có lẽ {n} đi mãi vì không muốn quay về. Zib vẫn để đèn buồng lái sáng mỗi đêm.'],
+ saint:['Trái tim lớn nhất thiên hà','{n} mở trại cứu hộ cho mọi sinh vật lạc loài.','Trại cứu hộ được đặt tên là "Nhà của Zib".','{n} giúp đỡ cả thiên hà, như để bù đắp một điều gì đó còn thiếu từ ngày nhỏ.'],
+ captain:['Thuyền trưởng kỷ luật thép','{n} chỉ huy hạm đội tuần tra cụm sao. Mọi con tàu đều tắt đèn đúng giờ, theo thói quen Zib dạy.','Soái hạm của {n} có một phòng riêng dành cho Zib, với bồn tắm chứa đầy... nước.','{n} điều hành mọi thứ chính xác đến từng giây, kể cả cuộc gọi về nhà: mỗi năm một lần, đúng ba phút.'],
+ peaceful:['Một đời bình yên','{n} không nổi tiếng, không giàu có, nhưng mỗi ngày đều vui.','Hai người già, một người một Zib, ngồi ngắm sao mỗi tối. Không cần nói gì.','Bình yên, nhưng là thứ bình yên của hai người sống chung mà ít khi trò chuyện.'],
+ lonely:['Một đời lặng lẽ','{n} sống trọn đời trên tàu nhưng hiếm khi cười.','Dù ít cười, đêm nào {n} cũng nắm xúc tu của Zib mới ngủ được.','Khi {n} ra đi, căn phòng gần như không thay đổi gì, như thể {n} chưa từng thật sự sống ở đó.'],
+ sick:['Ra đi quá sớm','Sức khỏe của {n} cạn kiệt.','Đến hơi thở cuối, {n} vẫn thì thầm {love} với Zib.','Zib ngồi lại một mình, nhận ra mình chưa từng thật sự hiểu {n}.'],
+ confiscated:['Bộ thu hồi con người','Sau ba lần kiểm kê thất bại, Bộ Quản lý Con người Ngoại tộc đưa {n} về trạm.','Ở trạm, đêm nào {n} cũng vẽ Zib lên tường. Cuối cùng thanh tra cho phép hai người gặp nhau mỗi tuần.','{n} đi theo thanh tra mà không ngoảnh lại.'],
+ runaway:['Chuyến bỏ trốn','{n} lấy khoang cứu hộ bay đi trong đêm. Vài năm sau, một tấm bưu thiếp gửi về: "Con ổn."','Tấm bưu thiếp có thêm một dòng: "Con sẽ về. Con hứa."','Tấm bưu thiếp không ghi địa chỉ gửi lại.'],
+ earth:['Trở về Trái Đất','{n} lên tàu về hành tinh xanh. Ở đó {n} kể về người ngoài hành tinh đã nuôi mình, và chẳng ai tin.','Ở Trái Đất, {n} dựng một ăng-ten khổng lồ trong vườn, mỗi đêm gửi lên trời một từ: {love}.','{n} không bao giờ kể với ai về Zib, và dần dần chính {n} cũng quên.'],
+ married:['Đám cưới liên hành tinh','{n} cưới {sp} trên vành đai tiểu hành tinh.','Zib được mời về sống cùng. Ba sinh vật, một gia đình, và rất nhiều trứng chiên.','Sau đám cưới, {n} chuyển sang tàu của {sp}. Thư từ thưa dần.'],
+ king:['Thủ lĩnh hành tinh Zorb','{n} trở thành con người đầu tiên lãnh đạo hành tinh Zorb. Luật đầu tiên: bồn tắm phải chứa nước.','Ngày đăng quang, huân chương đầu tiên được trao cho Zib: "Vì đã nuôi dạy một con người".','Thủ lĩnh {n} rất bận. Zib xem lễ đăng quang qua máy chiếu ba chiều.'],
+ zorbian:['Người Zorb danh dự','Ăn quá nhiều thạch phát sáng, {n} mọc râu và phát sáng xanh, thành người Zorb thực thụ.','Giờ hai người nói chuyện bằng tiếng Zorb, và cùng phát sáng trong bóng tối.','{n} hòa vào cộng đồng Zorb nhanh đến mức quên mất ai đã đưa mình tới đây.'],
+ blackhole:['Bên kia chân trời sự kiện','{n} lái tàu vào hố đen. Tín hiệu cuối cùng: "Zib ơi, ở đây đẹp lắm..."','Các nhà vật lý nói bên trong hố đen thời gian gần như đứng yên. Zib tin {n} vẫn đang vẫy tay.','{n} không để lại lời nhắn nào cho Zib.'],
+ reverse:['Con người nuôi Zib','{n} nhận chăm sóc Zib lúc về già.','Giờ {n} bắt Zib mặc áo len, ăn trứng chiên và đi ngủ đúng giờ. Zib phàn nàn, nhưng chưa bao giờ hạnh phúc hơn.','{n} chăm sóc Zib chu đáo, như làm tròn một nghĩa vụ.'],
+ star:['Ngôi sao truyền hình','"Con người kỳ lạ" thành chương trình được xem nhiều nhất thiên hà.','Tập nào cũng kết thúc bằng một câu chúc ngủ ngon gửi Zib: {night}.','Trong chương trình, {n} kể về tuổi thơ trên con tàu như một câu chuyện cười.'],
+ robot:['Linh hồn trong cỗ máy','{n} sống tiếp trong thân thể robot. Robot {n} vẫn thích trứng chiên, dù không ăn được nữa.','Việc đầu tiên robot {n} làm là ôm Zib. Lần này không cần buông ra nữa.','Robot {n} có đủ mọi ký ức, trừ những ký ức về Zib, đã mờ từ lâu.'],
+ family:['Một gia đình','{n} sống trọn đời và chưa ngày nào thấy mình là kẻ lạ. Trong tiếng của {n}, cuối cùng cũng có một từ dành cho Zib, nghĩa là "nhà".','',''],
+ stranger:['Người xa lạ','{n} sống trọn đời dưới cùng mái nhà với Zib, nhưng hai bên chưa bao giờ thật sự hiểu nhau. Đến cuối cùng, {n} gọi Zib bằng tên đầy đủ, như gọi một người hàng xóm.','',''],
+ album:['Cuốn album ký ức','Zib dán đủ {mem} ký ức vào một cuốn album dày cộm, mỗi trang là một ngày {n} cười. Cuốn album được gửi lại Trạm Cứu hộ, để những người nuôi sau đọc.','',''],
+ leftnest:['Rời tổ','Một sáng, {n} xếp đồ và rời tàu, không cần ai đuổi. Sợi dây gắn kết giữa hai người đã mỏng đến mức chẳng còn gì giữ lại.','',''],
+ echo:['Lời cuối bằng hai thứ tiếng','Lời cuối của {n} nói bằng tiếng Zorb. Zib đáp lại bằng chính tiếng của {n}: {love}. Hai thứ tiếng, một ý nghĩa.','','']};
+const EPIMID='Mối quan hệ giữa {n} và Zib không quá thân mà cũng chẳng xa cách: thỉnh thoảng một cuộc gọi, một món trứng chiên, một cái vẫy tay.';
+const NAT={tri:'scientist',sang:'artist',the:'athlete',xa:'ambassador',can:'explorer',to:'explorer',tot:'saint',ky:'captain'};
+const HINTS={scientist:'Sống trọn đời với Trí tuệ cao nhất (từ 60).',artist:'Sống trọn đời với Sáng tạo cao nhất (từ 60).',athlete:'Sống trọn đời với Thể lực cao nhất (từ 60).',ambassador:'Sống trọn đời với Xã giao cao nhất (từ 60).',explorer:'Sống trọn đời với Can đảm hoặc Tò mò cao nhất (từ 60).',saint:'Sống trọn đời với Tốt bụng cao nhất (từ 60).',captain:'Sống trọn đời với Kỷ luật cao nhất (từ 60).',
+ peaceful:'Sống trọn đời, không tính cách nào nổi bật, nhưng luôn vui.',lonely:'Sống trọn đời, không nổi bật và ít khi vui.',sick:'Để Sức khỏe về 0.',confiscated:'Trượt kiểm kê của Bộ 3 lần.',runaway:'Một tuổi trẻ buồn bã nhưng can đảm, và Zib làm ngơ.',earth:'Một tín hiệu từ Trái Đất.',married:'Người giỏi Xã giao, hoặc nhớ lại mối tình đầu.',king:'Xã giao và Trí tuệ đều cao khi đã lớn tuổi.',
+ zorbian:'Ăn quá nhiều thạch phát sáng.',blackhole:'Tò mò và Can đảm đều rất cao.',reverse:'Một con người rất tốt bụng, khi Zib đổ bệnh.',star:'Sáng tạo cao, Xã giao khá.',robot:'Một lời đề nghị lúc về già.',
+ family:'Sống trọn đời với Gắn kết từ 80 và ít nhất 25 ký ức.',stranger:'Sống trọn đời mà Gắn kết dưới 20.',album:'Sống trọn đời với ít nhất 35 ký ức.',leftnest:'Gắn kết quá thấp khi con người đã lớn.',echo:'Hiểu cả 9 từ và Gắn kết từ 90 tới cuối đời.'};
+const STAGES=[[13,'tuổi thiếu niên'],[20,'tuổi trưởng thành'],[40,'tuổi trung niên'],[60,'tuổi già']];
+const TRAITTXT={tri:'suốt ngày hỏi Zib vì sao các vì sao không rơi xuống',sang:'vẽ lên mọi bề mặt có thể vẽ được, kể cả Zib',the:'không lúc nào chịu ngồi yên, chạy vòng quanh ống dịch chuyển',xa:'làm quen với mọi sinh vật đi ngang qua tàu',can:'chẳng sợ gì, kể cả hố đen hay dì Zuu',tot:'chia phần ăn cho cả cây thạch phát sáng',to:'tháo tung mọi thứ trên tàu ra xem bên trong có gì',ky:'tự dậy đúng giờ và gấp chăn vuông vức'};
+const AUTO={tri:{at:'books',alt:'holo',fx:{tri:2,to:1},t:'{n} tự tìm đọc về lỗ đen.'},sang:{at:'blender',fx:{sang:2,vui:2,sach:-3},t:'{n} tự pha một ly "sinh tố nghệ thuật" bảy màu.'},the:{at:'toys',fx:{the:2,nl:-4},t:'{n} tự chống đẩy cạnh thùng đồ chơi.'},
+ xa:{at:'zib',fx:{xa:2,vui:3},b:1,t:'{n} chạy tới kể chuyện cho Zib nghe, nói không ngừng.'},can:{at:'airlock',dx:-24,fx:{can:2},t:'{n} áp mặt vào cửa khoang nhìn ra vũ trụ, không chút sợ hãi.'},tot:{at:'plant',fx:{tot:2,vui:1},t:'{n} tưới cây thạch và thì thầm với nó.'},
+ to:{at:'thermo',fx:{to:2,tri:1},t:'{n} tháo cái nhiệt kế ra xem bên trong, rồi lắp lại... gần đúng.'},ky:{at:'bed',fx:{ky:2,sach:2},t:'{n} tự dọn giường gọn gàng.'}};
+const CARE=[['Con người tắm bằng gì?','Nước ấm',['Axit tẩy rửa','Nhiên liệu xanh','Bụi sao']],['Nhiệt độ con người thích?','Khoảng 25°',['-40°','300°','Độ không tuyệt đối']],['Con người ăn trứng thế nào?','Nấu chín',['Nuốt cả vỏ','Ngâm nhiên liệu','Phơi ngoài không gian']],
+ ['Muốn con người ngủ ngon cần gì?','Tắt đèn',['Bật thêm đèn','Hát tiếng Zorb thật to','Cho ăn thạch']],['Thạch phát sáng với con người là?','Không nên ăn',['Món chính','Thuốc bổ','Nước uống']],['Con người thở dài nhìn khoảng không thì cần?','Được chơi cùng',['Tắm axit','Nhịn ăn','Ngủ đông']],
+ ['Con người có mấy mắt?','Hai',['Một','Năm','Mười hai']],['Nước uống của con người trông thế nào?','Trong suốt',['Xanh phát sáng','Đặc như thạch','Có ga plasma']],['Con người cần ngủ ở đâu?','Trên giường',['Trong bồn axit','Ngoài khoang','Trong tủ lạnh']],
+ ['Trẻ con người sợ gì nhất lúc ngủ?','Bóng tối',['Trứng chiên','Áo len','Sữa nóng']],['Bật đèn khi con người đang ngủ thì sao?','Nó cáu vì bị đánh thức',['Nó ngủ ngon hơn','Nó phát sáng','Không sao cả']],['Món nào là đồ uống?','Sinh tố',['Bánh xèo','Cơm cháy','Thịt nướng']]];
+// ---------- events ----------
+const EV=[
+{id:'firstword',a:[0,12],t:'Lời nói đầu tiên',d:'Sáng nay {n} chỉ vào Zib và nói {love}. Mắt nó long lanh.',o:[
+ {t:'Ôm nó thật chặt',fx:{vui:10,tot:5},b:5,learn:'love',r:'Zib đoán từ đó nghĩa là "yêu thương". Ba trái tim của Zib đập loạn.'},
+ {t:'Ghi âm lại để nghiên cứu',fx:{tri:4,to:4},b:1,learn:'love',r:'Phân tích cho thấy từ này xuất hiện khi nó vui. Có lẽ là "yêu thương".'},
+ {t:'Đáp lại bằng tiếng Zorb',fx:{xa:6,vui:4},r:'Nó cười khúc khích khi nghe tiếng Zorb ríu rít.'}]},
+{id:'wallart',a:[0,14],t:'Bức tranh trên vách tàu',d:'{n} dùng nước thạch vẽ kín vách phòng khách: một sinh vật xanh một mắt. Là Zib!',o:[
+ {t:'Khen nó là thiên tài',fx:{sang:8,ky:-4,vui:5},r:'Nó vẽ thêm ba bức nữa trong ngày.'},
+ {t:'Bắt nó lau sạch',fx:{ky:8,vui:-6},r:'Nó lau trong nước mắt, nhưng lau rất kỹ.'},
+ {t:'Cắt mảnh vách đó đóng khung',cost:20,fx:{sang:6,vui:8},b:4,r:'Bức tranh giờ treo trang trọng trong buồng lái.'}]},
+{id:'school',a:[4,12],t:'Trường mẫu giáo Zorb',d:'Trường mẫu giáo hành tinh Zorb nhận học sinh ngoại tộc. Học phí 30 tinh thạch.',o:[
+ {t:'Cho đi học',flag:'school',cost:30,fx:{tri:8,xa:6,ky:3},r:'{n} là học sinh duy nhất có hai mắt. Nó kết được rất nhiều bạn.'},
+ {t:'Tự dạy ở nhà',fx:{tri:4,ky:4,xa:-2},b:2,r:'Zib dạy toán hệ cơ số 7. Nó học khá nhanh.'},
+ {t:'Để nó chơi thêm vài năm',fx:{vui:10,sang:3},r:'Tuổi thơ là để chơi, Zib nghĩ vậy.'}]},
+{id:'cometpet',a:[0,16],t:'Con sâu sao chổi',d:'{n} nhặt được một con sâu sao chổi bé xíu ở khoang hàng và năn nỉ được nuôi.',o:[
+ {t:'Cho nuôi',flag:'pet',fx:{tot:8,vui:6,sach:-15},r:'Con sâu được đặt tên "Zib Nhỏ". Zib không biết nên vui hay buồn.'},
+ {t:'Thả nó về vũ trụ',fx:{ky:4,vui:-6,tot:2},r:'Hai đứa vẫy tay chào con sâu qua cửa sổ.'},
+ {t:'Cùng nghiên cứu nó',fx:{to:6,tri:3},b:2,r:'Hóa ra sâu sao chổi ăn bụi sao. Một phát hiện!'}]},
+{id:'monster',a:[0,12],t:'Quái vật gầm giường',d:'{n} không chịu ngủ vì "có quái vật dưới gầm giường". Đó là Zorgo, em họ của Zib, đang trốn nợ.',o:[
+ {t:'Ngủ cạnh nó cả đêm',fx:{vui:6,tot:3,can:-2},b:4,r:'Nó ngủ ngon, nắm chặt một xúc tu của Zib.'},
+ {t:'Bảo nó tự đối mặt',fx:{can:8,vui:-5},r:'Nó run rẩy nhìn xuống gầm giường... và Zorgo hét to hơn.'},
+ {t:'Giới thiệu "quái vật"',flag:'zorgo',fx:{xa:6,can:4},r:'Zorgo dạy nó chơi bài. Giờ hai đứa là bạn.'}]},
+{id:'homesick',a:[0,200],c:g=>g.st.vui<45,t:'Nỗi nhớ không tên',d:'{n} ngồi bên cửa sổ, nhìn về một chấm xanh xa xăm.',o:[
+ {t:'Kể chuyện về Trái Đất',fx:{vui:8,to:4},b:3,r:'Zib kể sai gần hết, nhưng nó vẫn cười.'},
+ {t:'Làm cho nó một con búp bê hình người',fx:{vui:6,sang:3,tot:2},b:3,r:'Con búp bê có ba tay, nhưng nó rất quý.'}]},
+{id:'rebel',a:[13,19],t:'Tuổi nổi loạn',d:'{n} khóa cửa phòng và mở nhạc Trái Đất ầm ĩ cả tàu.',o:[
+ {t:'Tôn trọng không gian riêng',fx:{vui:6,ky:-2,tot:2},r:'Ba tiếng sau, nó tự mở cửa ra ăn cơm.'},
+ {t:'Tịch thu loa',fx:{ky:7,vui:-10,xa:-2},r:'Tàu im lặng. Quá im lặng.'},
+ {t:'Nhảy cùng nó',flag:'dance',fx:{vui:8,the:4,xa:3},b:4,r:'Zib có tám xúc tu, nhảy giỏi hơn nó tưởng.'}]},
+{id:'exam',a:[13,22],t:'Kỳ thi Học viện Thiên hà',d:'{n} muốn thi vào Học viện Thiên hà. Nghe nói đề rất khó.',o:[
+ {t:'Đăng ký thi',f:g=>g.st.tri>=45?{fx:{tri:5,ky:3,vui:8},cry:40,r:'Đỗ thủ khoa khối ngoại tộc! Học bổng 40 tinh thạch.'}:{fx:{vui:-8,can:3},b:0,r:'Trượt rồi. Có lẽ cần đọc thêm sách (cần Trí tuệ từ 45).'}},
+ {t:'Không thi, đi học nghề',fx:{ky:4,the:3},r:'Nó học sửa động cơ tàu. Tay lấm dầu nhưng vui.'}]},
+{id:'crush',a:[13,25],t:'Rung động đầu đời',d:'{n} cứ đỏ mặt mỗi lần gặp Bíp, người máy đưa thư của trạm bên.',o:[
+ {t:'Khuyến khích nó',flag:'bip',fx:{xa:8,vui:6},r:'Nó gửi Bíp một bức thư tay. Bíp quét và lưu nó mãi mãi.'},
+ {t:'Cấm tiệt',fx:{ky:5,vui:-10},b:-4,r:'Nó đóng cửa phòng cả ngày.'},
+ {t:'Dạy nó làm thơ',fx:{sang:8,xa:2},b:2,r:'Bài thơ vần "Bíp" với "nhịp tim". Khá hay.'}]},
+{id:'runaway',a:[13,40],c:g=>g.st.vui<45&&g.st.can>=25,w:3,t:'Khoang cứu hộ',d:'Đêm qua Zib thấy {n} lén kiểm tra nhiên liệu khoang cứu hộ, mắt đỏ hoe.',o:[
+ {t:'Ngồi xuống nói chuyện thẳng thắn',fx:{vui:12,xa:4,tot:3},b:6,r:'Nó khóc, rồi kể hết. Hai người ôm nhau đến sáng.'},
+ {t:'Khóa khoang cứu hộ lại',fx:{ky:5,vui:-12},b:-6,r:'Nó không nói gì. Không khí trên tàu lạnh hơn cả -40°.'},
+ {t:'Giả vờ không thấy',end:'runaway',r:'Sáng hôm sau, khoang cứu hộ đã biến mất.'}]},
+{id:'sport',a:[10,35],t:'Giải bóng trọng lực',d:'Giải bóng trọng lực của cụm sao đang tuyển cầu thủ. Giải nhất 60 tinh thạch.',o:[
+ {t:'Cho nó tham gia',f:g=>g.st.the>=40?{fx:{the:5,vui:10,xa:4},cry:60,r:'Vô địch! Nó ghi bàn bằng đầu, trong không trọng lực.'}:{fx:{vui:-6,can:4,the:2},b:0,r:'Thua đậm (cần Thể lực từ 40), nhưng nó đã cố hết sức.'}},
+ {t:'Ở nhà xem cổ vũ',fx:{xa:2,vui:3},b:2,r:'Hai người ăn bỏng gạo xem trận đấu.'}]},
+{id:'hacker',a:[12,40],c:g=>g.st.tri>=40,t:'Tin tặc nhí',d:'{n} hack hệ thống tàu, đổi mọi đèn sang màu hồng và đổi giọng máy tính thành giọng Zib.',o:[
+ {t:'Khen ngợi',fx:{tri:5,to:3,ky:-5},r:'Nó hack tiếp tủ lạnh. Giờ tủ lạnh biết hát.'},
+ {t:'Bắt sửa lại tất cả',fx:{ky:6,tri:3},r:'Nó sửa lại, kèm vài cải tiến tiết kiệm nhiên liệu.'}]},
+{id:'job',a:[19,30],t:'Công việc đầu tiên',d:'{n} đã đủ tuổi đi làm. Có vài lời mời.',o:[
+ {t:'Kỹ sư tàu (cần Trí tuệ 45)',f:g=>g.st.tri>=45?{fx:{ky:5,tri:3},cry:80,r:'Được nhận! Tháng lương đầu 80 tinh thạch gửi về cho Zib.'}:{fx:{vui:-5},b:0,r:'Bị từ chối vì chưa đủ Trí tuệ.'}},
+ {t:'Nghệ sĩ đường phố',fx:{sang:6,xa:4},cry:25,r:'Nó biểu diễn ở chợ sao chổi, kiếm được 25 tinh thạch.'},
+ {t:'Ở nhà phụ Zib',fx:{tot:5,vui:5},b:4,r:'Nó sửa luôn cái van xả cứ kẹt mãi.'}]},
+{id:'love',a:[20,55],c:g=>g.st.xa>=50,w:3,t:'Lời cầu hôn',d:'Mirra, một nhà thơ người Zorb có năm mắt, quỳ cả ba gối cầu hôn {n}.',o:[
+ {t:'Chúc phúc cho hai người',spouse:'Mirra',end:'married',r:'Đám cưới được tổ chức trên vành đai tiểu hành tinh.'},
+ {t:'Khuyên chờ thêm',fx:{ky:3,vui:-5},r:'Mirra hứa sẽ đợi. Người Zorb sống rất lâu.'}]},
+{id:'earth',a:[14,70],w:2,t:'Tín hiệu từ Trái Đất',d:'Máy thu bắt được tín hiệu: Trái Đất đang tìm những con người thất lạc. Một tàu đón sắp đi ngang qua.',o:[
+ {t:'Gửi {n} về nhà',end:'earth',r:'Zib đứng nhìn con tàu xa dần thật lâu.'},
+ {t:'Kể cho nó và để nó tự chọn',f:g=>g.bond>=60?{fx:{vui:10,tot:5},b:6,learn:'love',r:'Nó nói: "Nhà là nơi có Zib", rồi thì thầm {love}.'}:{end:'earth',r:'Nó suy nghĩ rất lâu, rồi chọn về Trái Đất (cần Gắn kết từ 60 để nó ở lại).'}},
+ {t:'Giấu kín tín hiệu',fx:{tot:-6},b:-2,r:'Con tàu đi qua. {n} không bao giờ biết.'}]},
+{id:'tv',a:[16,60],c:g=>g.st.sang>=50&&g.st.xa>=40,w:3,t:'Thợ săn tài năng',d:'Đài Truyền hình Thiên hà muốn {n} dẫn chương trình "Con người kỳ lạ". Hợp đồng trọn đời.',o:[
+ {t:'Ký hợp đồng',end:'star',r:'{n} lên sóng toàn thiên hà ngay tuần sau.'},
+ {t:'Từ chối',fx:{ky:4,sang:3},r:'Họ để lại danh thiếp, phòng khi đổi ý.'}]},
+{id:'blackhole',a:[20,80],c:g=>g.st.to>=55&&g.st.can>=45,w:3,t:'Lời mời của hố đen',d:'{n} muốn lái tàu thám hiểm vào hố đen Ngân Hà-7 để xem bên trong có gì.',o:[
+ {t:'Để nó đi',end:'blackhole',r:'Con tàu nhỏ dần rồi biến mất vào bóng tối.'},
+ {t:'Ngăn lại',fx:{vui:-10,to:-4,ky:3},b:-2,r:'Nó giận Zib cả tuần.'}]},
+{id:'election',a:[28,80],c:g=>g.st.xa>=55&&g.st.tri>=45,w:3,t:'Bầu cử hành tinh Zorb',d:'Dân Zorb đề cử {n} làm Thủ lĩnh, vì "chỉ có hai mắt nên nhìn vấn đề rất tập trung".',o:[
+ {t:'Ủng hộ tranh cử',end:'king',r:'{n} thắng với 97% phiếu bầu.'},
+ {t:'Khuyên từ chối',fx:{ky:3,vui:-3},r:'Chính trị là thứ khó hiểu nhất thiên hà.'}]},
+{id:'flu',a:[0,200],rep:1,t:'Dịch cúm vũ trụ',d:'Một đợt cúm vũ trụ lan khắp trạm. {n} hắt hơi liên tục.',o:[
+ {t:'Mua thuốc',cost:30,fx:{hp:10},b:2,r:'Uống thuốc xong nó khỏe hẳn.'},
+ {t:'Chữa bằng thạch phát sáng',fx:{hp:-15,to:2},thach:1,b:-1,r:'Nó hết hắt hơi, và bắt đầu phát sáng nhẹ.'},
+ {t:'Nấu cháo, ngồi canh nó ngủ',fx:{hp:-3,nl:20},b:4,r:'Nó ngủ li bì cả ngày, tay nắm xúc tu Zib.'}]},
+{id:'wallet',a:[6,200],t:'Túi tinh thạch rơi',d:'{n} và Zib nhặt được túi 50 tinh thạch của hàng xóm. {n} nhìn Zib, chờ xem Zib làm gì.',o:[
+ {t:'Mang trả lại',fx:{tot:8,ky:2},b:2,r:'Hàng xóm tặng lại một chiếc bánh thạch. Nó học được một bài học.'},
+ {t:'Giữ lấy',flag:'greedy',fx:{tot:-8},cry:50,b:-2,r:'Zib giàu thêm, nhưng {n} nhìn Zib khác đi.'}]},
+{id:'stray',a:[8,200],t:'Vị khách lang thang',d:'Một con người lang thang khác gõ cửa tàu xin ăn.',o:[
+ {t:'Mời vào ăn cùng',fx:{tot:8,xa:4,no:-10},r:'Hai con người nói hai thứ tiếng khác nhau mà vẫn hiểu nhau.'},
+ {t:'Đuổi đi',fx:{tot:-8,can:2},b:-2,r:'{n} nhìn theo vị khách rất lâu.'}]},
+{id:'midlife',a:[38,58],t:'Khủng hoảng tuổi trung niên',d:'{n} bỗng muốn mua một chiếc tàu thể thao màu đỏ.',o:[
+ {t:'Mua cho nó',cost:80,fx:{vui:20,can:3},r:'Nó lái tàu vòng quanh mặt trăng ba lần.'},
+ {t:'Rủ đi dạo ngoài không gian',fx:{can:5,vui:8},b:4,r:'Miễn phí, mà cũng vui.'},
+ {t:'Khuyên nó bình tĩnh',fx:{ky:5,vui:-5},r:'Nó mua một cái mũ đỏ thay vào.'}]},
+{id:'reverse',a:[35,200],c:g=>g.st.tot>=60,w:3,t:'Zib bị ốm',d:'Zib cảm lạnh vì {n} cứ để nhiệt độ 25°. {n} thức trắng đêm chăm Zib và nấu súp thạch.',o:[
+ {t:'Để {n} chăm sóc Zib từ nay',end:'reverse',r:'Vai trò đã đổi chiều.'},
+ {t:'Cảm ơn, Zib ổn rồi',fx:{tot:5,vui:5},b:4,learn:'thanks',r:'Zib cảm ơn bằng tiếng của nó: {thanks}. Nó cười tít mắt.'}]},
+{id:'glow',a:[0,200],c:g=>g.thach>=3,w:4,t:'Con người phát sáng',d:'Ăn quá nhiều thạch, da {n} chuyển xanh và phát sáng. Nó còn mọc thêm một cái râu.',o:[
+ {t:'Chấp nhận con người mới',end:'zorbian',r:'Hội đồng Zorb công nhận {n} là công dân.'},
+ {t:'Chữa trị',cost:40,fx:{hp:-10},thach:-99,b:2,r:'Ba ngày sau nó trở lại màu da cũ.'}]},
+{id:'upload',a:[60,200],w:2,t:'Phòng thí nghiệm bất tử',d:'Phòng thí nghiệm Zorb đề nghị tải ý thức của {n} vào một thân thể robot.',o:[
+ {t:'Đồng ý',end:'robot',r:'{n} mở mắt trong thân thể kim loại.'},
+ {t:'Từ chối',fx:{vui:5,tot:3},r:'"Sống một đời là đủ rồi", nó nói.'}]},
+{id:'memoir',a:[50,200],t:'Viết hồi ký',d:'{n} muốn viết hồi ký về cuộc đời trên tàu.',o:[
+ {t:'Giúp nó viết',fx:{sang:6,tri:4},b:4,r:'Chương 1: "Ngày tôi suýt bị tắm bằng axit".'},
+ {t:'Đọc to cho cả trạm nghe',fx:{xa:6,vui:5},r:'Cả trạm cười đến rụng râu.'}]},
+{id:'garden',a:[40,200],t:'Khu vườn Trái Đất',d:'{n} tìm được vài hạt giống Trái Đất và muốn trồng.',o:[
+ {t:'Dành chỗ trong vườn thủy canh',fx:{vui:8,ky:3,tot:2},r:'Một cây cà chua mọc lên giữa rừng thạch. Thu hoạch được 3 quả.',pan:{cachua:3}},
+ {t:'Ghép với thạch phát sáng',fx:{to:6},thach:1,rare:'qua',r:'Cây ra một quả sao băng lấp lánh. {n} ăn thử một quả khác, phát sáng nhẹ.'}]},
+{id:'meteor',a:[0,200],rep:1,t:'Mưa sao băng',d:'Một cơn mưa sao băng sắp đi qua tàu.',o:[
+ {t:'Ngắm cùng nhau',fx:{vui:8,to:4},b:3,r:'Nó ước điều gì đó, nhưng không chịu nói.'},
+ {t:'Trốn vào khoang an toàn',fx:{ky:4,can:-2},r:'An toàn là trên hết.'},
+ {t:'Ra ngoài nhặt quả sao băng',fx:{can:6,hp:-5},rare:'qua',cry:15,r:'Nhặt được một quả sao băng còn ấm, và vài mảnh đá đổi được 15 tinh thạch.'}]},
+{id:'bday',a:[0,200],rep:1,t:'Sinh nhật',d:'Zib phát hiện con người có tục lệ "sinh nhật". Zib đoán là hôm nay.',o:[
+ {t:'Bánh kem thật to',fx:{vui:12,no:10},b:3,r:'Zib cắm 400 cây nến. Còi báo cháy kêu inh ỏi.'},
+ {t:'Tặng sách',fx:{tri:5,to:3},b:2,r:'Cuốn "Lịch sử Zorb, tập 1 trên 900".'},
+ {t:'Tặng một chuyến đi chơi',fx:{the:4,can:3,vui:6},b:3,r:'Hai người đi trượt vòng sao Thổ.'}]},
+{id:'relatives',a:[0,200],t:'Họ hàng ghé thăm',d:'Dì Zuu của Zib tới chơi, nhìn {n} chằm chằm rồi hỏi: "Ăn được không?"',o:[
+ {t:'Đứng ra bảo vệ nó',fx:{vui:8,tot:3,can:2},b:5,r:'Dì Zuu xin lỗi và tặng nó một chiếc vòng.'},
+ {t:'Giới thiệu nó thật lịch sự',fx:{xa:8},r:'{n} chào bằng tiếng Zorb. Dì Zuu rất ấn tượng.'}]},
+{id:'starmap',a:[8,200],c:g=>g.st.to>=40,t:'Bản đồ sao',d:'{n} vẽ một tấm bản đồ sao, đánh dấu những nơi muốn đến.',o:[
+ {t:'Hứa sẽ đưa nó đi',fx:{to:4,vui:6},b:3,r:'Nó dán bản đồ lên trần phòng ngủ.'},
+ {t:'Nói vũ trụ nguy hiểm lắm',fx:{can:-3,ky:3},b:-1,r:'Nó gấp bản đồ cất đi.'}]},
+{id:'bully',a:[10,19],t:'Bị bắt nạt',d:'Mấy đứa nhóc người máy ở trạm bên chế giễu {n} vì "chỉ có hai tay".',o:[
+ {t:'Dạy nó tự vệ',fx:{the:5,can:5},b:2,r:'Lần sau, nó đứng thẳng nhìn lại tụi kia. Tụi kia tự bỏ đi.'},
+ {t:'Nói chuyện với phụ huynh bên kia',fx:{xa:5,tot:3},b:3,r:'Phụ huynh bên kia là một cái máy giặt. Cuộc nói chuyện kỳ lạ, nhưng hiệu quả.'},
+ {t:'Bảo nó tránh xa tụi đó',fx:{ky:3,can:-3},r:'Nó đi đường vòng mỗi ngày.'}]},
+{id:'invent',a:[14,70],c:g=>g.st.tri>=50,w:2,t:'Phát minh của {n}',d:'{n} chế ra một chiếc máy dịch giữa tiếng người và tiếng Zorb.',o:[
+ {t:'Lắp nó lên tàu',f:g=>{if(!g.owned.includes('trans'))g.owned.push('trans');return{fx:{tri:4,vui:6},b:3,r:'Tàu có Máy phiên dịch miễn phí! Từ lạ sẽ được tự dịch sau 10 giây.'}}},
+ {t:'Bán bằng sáng chế',fx:{tri:3,xa:2},cry:100,r:'Một tập đoàn Zorb mua với giá 100 tinh thạch.'}]},
+{id:'cheat',a:[12,19],t:'Tờ giấy nhỏ',d:'Zib phát hiện {n} giấu đáp án trong tay áo trước giờ kiểm tra.',o:[
+ {t:'Bắt nó tự làm bài',fx:{ky:6,tri:2,vui:-4},r:'Nó được điểm trung bình, nhưng là điểm của chính nó.'},
+ {t:'Giả vờ không thấy',fx:{ky:-6,vui:3},r:'Điểm cao, nhưng Zib thấy lấn cấn.'},
+ {t:'Ôn bài cùng nó cả đêm',fx:{tri:5,tot:2,nl:-15},b:4,r:'Hai người ôn tới sáng. Nó nhớ bài lâu hơn.'}]},
+{id:'petgrown',a:[10,200],c:g=>g.flags.pet,w:3,t:'Zib Nhỏ đã lớn',d:'Con sâu sao chổi năm nào giờ to bằng nửa con tàu và cứ quấn lấy {n}.',o:[
+ {t:'Giữ lại làm vệ sĩ',fx:{can:5,vui:6,sach:-10},r:'Không ai dám đến gần tàu nữa, kể cả người giao hàng.'},
+ {t:'Thả về đàn sâu sao chổi',fx:{tot:6,vui:-5,ky:3},b:2,r:'Đàn sâu bay ngang cửa sổ vẫy đuôi chào. {n} khóc mà cười.'}]},
+{id:'reunion',a:[22,60],c:g=>g.flags.school,w:3,t:'Họp lớp mẫu giáo',d:'Các bạn mẫu giáo Zorb năm xưa rủ {n} họp lớp. Ai cũng đã có thêm vài cái chân.',o:[
+ {t:'Đi họp lớp',fx:{xa:8,vui:6},r:'Nó là người duy nhất vẫn có hai chân. Ai cũng nhớ nó.'},
+ {t:'Ở nhà',fx:{ky:2,vui:-3},r:'Nó xem ảnh họp lớp trên máy chiếu.'}]},
+{id:'zorgo',a:[18,200],c:g=>g.flags.zorgo,w:3,t:'Zorgo rủ đánh bài',d:'Zorgo, "quái vật gầm giường" năm xưa, rủ {n} đánh bài ăn tinh thạch.',o:[
+ {t:'Chơi một ván (cược 40)',cost:40,f:g=>Math.random()<.5?{fx:{can:3,vui:6},cry:100,r:'Thắng! Zorgo mất 100 tinh thạch và tức đến đổi màu.'}:{fx:{vui:-5,can:2},b:0,r:'Thua sạch. Zorgo cười khanh khách.'}},
+ {t:'Từ chối, uống trà thôi',fx:{ky:4,xa:3},r:'Hai người kể chuyện ngày xưa đến khuya.'}]},
+{id:'bip2',a:[20,45],c:g=>g.flags.bip,w:3,t:'Bíp quay lại',d:'Bíp, người máy đưa thư năm nào, giờ đã nâng cấp thành người máy thi sĩ. Bíp mang tới một chiếc nhẫn làm từ bu lông.',o:[
+ {t:'Chúc phúc cho hai người',spouse:'Bíp',end:'married',r:'Bíp phát một bản nhạc 8-bit suốt buổi lễ.'},
+ {t:'Bảo Bíp đợi thêm',fx:{vui:-4,ky:2},r:'Bíp lưu lời hẹn vào bộ nhớ vĩnh viễn.'}]},
+{id:'neighbor',a:[8,200],c:g=>g.flags.greedy,w:3,t:'Hàng xóm đến hỏi',d:'Người hàng xóm mất túi tinh thạch năm nào đến hỏi: "Có ai thấy túi của tôi không?" {n} nhìn Zib.',o:[
+ {t:'Thú nhận và trả lại',cost:50,fx:{tot:8,ky:3},b:5,r:'Hàng xóm tha thứ. {n} ôm Zib thật chặt.'},
+ {t:'Chối',fx:{tot:-5,ky:-3,xa:-4},b:-5,r:'Hàng xóm đi về. {n} cả ngày không nói gì.'}]},
+{id:'band',a:[18,45],c:g=>g.flags.dance,w:3,t:'Ban nhạc trên tàu',d:'{n} muốn lập ban nhạc, tập ngay trong phòng khách.',o:[
+ {t:'Ủng hộ, làm tay trống',fx:{sang:6,xa:5,vui:6},cry:20,b:4,r:'Buổi diễn đầu tiên ở chợ sao chổi thu được 20 tinh thạch.'},
+ {t:'Khuyên tập trung việc khác',fx:{ky:4,vui:-4},r:'Cây đàn được treo lên tường.'}]},
+{id:'injury',a:[10,200],c:g=>g.st.the>=30,t:'Cú ngã',d:'{n} tập luyện quá sức và bị trẹo chân.',o:[
+ {t:'Mua thuốc',cost:25,fx:{hp:5,ky:2},b:2,r:'Ba ngày sau nó lại chạy nhảy.'},
+ {t:'Bắt nghỉ ngơi',fx:{hp:-5,nl:15,ky:3},r:'Nó học được rằng cơ thể cần nghỉ.'},
+ {t:'Đắp thạch phát sáng',fx:{hp:-8},thach:1,r:'Chỗ đau phát sáng. Hết đau, nhưng phát sáng.'}]},
+{id:'foster',a:[30,200],c:g=>g.st.tot>=45,t:'Một sinh vật nhỏ',d:'{n} mang về một chú chim sao lạc mẹ và muốn tự tay nuôi nó.',o:[
+ {t:'Đồng ý',fx:{tot:8,ky:4,nl:-10},b:3,r:'Giờ {n} hiểu cảm giác của Zib năm xưa.'},
+ {t:'Đưa tới trạm cứu hộ',fx:{ky:3,tot:2},r:'Trạm cứu hộ, đúng nơi Zib từng gặp {n}.'}]},
+{id:'letter',a:[55,200],t:'Lá thư từ Trái Đất',d:'Một lá thư lạc từ Trái Đất tới. Người gửi tự nhận là họ hàng xa của {n}.',o:[
+ {t:'Giúp nó viết thư trả lời',fx:{xa:5,vui:8},b:3,r:'Họ hứa sẽ viết thư mỗi năm.'},
+ {t:'Đọc thư cùng nhau rồi cất đi',fx:{vui:4,tot:2},b:2,r:'Lá thư được ép trong cuốn sổ tay của Zib.'}]},
+{id:'sunset',a:[50,200],c:g=>g.age>=g.life-6,w:4,t:'Hoàng hôn',d:'Gần đây {n} hay ngồi lâu bên cửa sổ buồng lái, nói chậm hơn và cười hiền hơn.',o:[
+ {t:'Cùng ngắm hoàng hôn',fx:{vui:10,tot:2},b:5,learn:'love',r:'{n} nói {love}. Zib đã hiểu từ này từ lâu rồi.'},
+ {t:'Kể lại những ngày đầu',fx:{vui:8,xa:2},b:5,r:'Hai người cười về lần đầu Zib định tắm cho nó bằng axit.'}]},
+{id:'trader',a:[0,200],rep:1,t:'Thương nhân sao chổi',d:'Một thương nhân trùm khăn ghé tàu, mở chiếc rương lấp lánh nguyên liệu hiếm.',o:[
+ {t:'Mua Mật ong sao chổi',cost:35,rare:'mat',r:'Hũ mật ong sáng lấp lánh như có sao bên trong.'},
+ {t:'Mua Nấm tinh vân',cost:35,rare:'nam',r:'Cây nấm tím đổi màu mỗi khi có người nhìn.'},
+ {t:'Mua Phô mai mặt trăng',cost:35,rare:'phomai',r:'Thơm đến mức {n} tỉnh cả ngủ.'},
+ {t:'Không mua gì',fx:{ky:2},r:'Thương nhân nhún vai rồi bay đi.'}]},
+{id:'moon',a:[6,200],rep:1,t:'Dã ngoại mặt trăng',d:'Trạm tổ chức chuyến dã ngoại lên mặt trăng gần nhất.',o:[
+ {t:'Cùng đi đào phô mai',fx:{vui:8,the:2},b:3,rare:'phomai',r:'Hóa ra mặt trăng này làm bằng phô mai thật!'},
+ {t:'Ở nhà nghỉ ngơi',fx:{nl:15},r:'Hai người xem ảnh dã ngoại của người khác.'}]},
+{id:'cave',a:[8,200],t:'Hang nấm tinh vân',d:'{n} phát hiện một hang động phát sáng tím trên tiểu hành tinh gần tàu.',o:[
+ {t:'Cùng vào thám hiểm',fx:{can:4,to:4},b:2,rare:'nam',r:'Hai người mang về một cây nấm tinh vân.'},
+ {t:'Đánh dấu bản đồ rồi về',fx:{ky:3},r:'An toàn trên hết.'}]},
+{id:'bees',a:[0,200],t:'Đàn ong sao chổi',d:'Một đàn ong sao chổi làm tổ trên ăng-ten của tàu.',o:[
+ {t:'Nhẹ nhàng lấy mật',fx:{can:3,tot:2},rare:'mat',r:'Không ai bị đốt. Một hũ mật ong sao chổi!'},
+ {t:'Để chúng yên',fx:{tot:4},r:'Đàn ong vo ve cảm ơn, theo cách của ong.'}]},
+{id:'mine',a:[12,200],t:'Mỏ thiên thạch',d:'Một thiên thạch nhỏ bám vào thân tàu. Nghe nói bên trong có muối quý.',o:[
+ {t:'Cùng {n} ra đục muối',fx:{the:4,can:2},b:2,rare:'muoi',r:'Muối thiên thạch có vị... như vũ trụ.'},
+ {t:'Đẩy nó đi',fx:{ky:2},r:'Thiên thạch trôi đi mất.'}]},
+{id:'photo',a:[0,200],rep:1,t:'Ảnh gia đình',d:'Máy chiếu ba chiều có chế độ chụp ảnh. {n} kéo Zib lại.',o:[
+ {t:'Tạo dáng thật ngầu',fx:{vui:6,can:1},b:3,r:'Bức ảnh: một con người và một sinh vật xanh, cả hai đều nhắm mắt.'},
+ {t:'Bận rồi, để sau',fx:{vui:-4},b:-3,r:'{n} chụp một mình.'}]},
+{id:'gift',a:[5,200],c:g=>g.bond>=65,t:'Món quà bất ngờ',d:'{n} đưa Zib một món quà tự làm: một con Zib nặn bằng bột, hơi méo.',o:[
+ {t:'Đặt nó ở buồng lái',b:4,fx:{vui:8,sang:3},r:'Nó được đặt cạnh nhiệt kế, chỗ ai cũng thấy.'},
+ {t:'Đáp lễ bằng một món quà',cost:20,b:5,fx:{vui:10,tot:3},r:'Hai người tặng quà qua lại đến hết ngày.'}]},
+{id:'distance',a:[8,200],c:g=>g.bond<35,w:3,t:'Khoảng cách',d:'Dạo này {n} tránh mặt Zib, ăn xong là về phòng.',o:[
+ {t:'Kiên nhẫn ngồi cạnh, không nói gì',b:6,fx:{vui:4},r:'Sau một giờ im lặng, nó đưa Zib nửa cái bánh.'},
+ {t:'Mắng nó vô lễ',b:-5,fx:{ky:4,vui:-6},r:'Cánh cửa đóng sầm lại.'},
+ {t:'Nấu món nó thích',f:g=>({b:g.kf?7:2,fx:{vui:6},r:g.kf?'Mùi món ruột kéo nó ra khỏi phòng.':'Zib không chắc nó thích món gì, nhưng nó vẫn ăn.'})}]},
+{id:'leftnest',a:[18,200],c:g=>g.bond<25,w:4,t:'Hành lý ở cửa',d:'Sáng nay Zib thấy hành lý của {n} xếp gọn ở cửa khoang.',o:[
+ {t:'Níu kéo bằng những kỷ niệm',f:g=>g.mem.length>=8?{b:12,fx:{vui:8},r:'Zib kể lại từng kỷ niệm. {n} đặt hành lý xuống.'}:{end:'leftnest',r:'Zib cố nhớ những kỷ niệm chung, nhưng chẳng có bao nhiêu để kể (cần ít nhất 8 ký ức).'}},
+ {t:'Để nó đi',end:'leftnest',r:'Cửa khoang đóng lại rất khẽ.'}]},
+{id:'promise',a:[30,200],c:g=>g.bond>=80,w:2,t:'Lời hứa',d:'{n} nắm lấy xúc tu của Zib: "Sau này Zib già, con sẽ chăm Zib."',o:[
+ {t:'Ôm nó thật lâu',b:5,fx:{vui:10,tot:4},r:'Zib không biết người Zorb cũng có thể khóc.'},
+ {t:'Bảo nó lo cho bản thân trước',b:2,fx:{ky:3,tot:2},r:'Nó gật đầu, nhưng vẫn nắm chặt.'}]},
+{id:'cookoff',a:[10,200],rep:1,t:'Cuộc thi nấu ăn',d:'Trạm tổ chức cuộc thi nấu ăn liên loài. Giải thưởng 50 tinh thạch.',o:[
+ {t:'Cùng {n} tham gia',f:g=>{const n=AS.cb.length;return n>=20?{fx:{sang:4,xa:3,vui:8},b:3,cry:50,r:`Với ${n} món đã khám phá, hai người đoạt giải nhất!`}:{fx:{vui:3,sang:2},b:2,r:`Mới biết ${n} món, chưa đủ để thắng (cần 20). Nhưng nếm thử món của người khác rất vui.`}}},
+ {t:'Chỉ đi xem',fx:{to:3},rare:'muoi',r:'Một đầu bếp tặng {n} nhúm muối thiên thạch.'}]}];
+// ---------- achievements ----------
+let AS={u:{},c:{cook:0,needs:0,adopt:0,mis:0,insp:0,nights:0,spent:0,ev:[]},cb:[]};
+try{const a=JSON.parse(localStorage.getItem('ahAch3')||'null');if(a)AS=Object.assign(AS,a,{c:Object.assign(AS.c,a.c||{})});const old=JSON.parse(localStorage.getItem('ahEnds2')||'[]');old.forEach(k=>{if(!AS.u['e_'+k])AS.u['e_'+k]=1})}catch(e){}
+const saveAS=()=>{try{localStorage.setItem('ahAch3',JSON.stringify(AS))}catch(e){}};
+const ACH=[],AD=(id,n,d,f)=>ACH.push({id,n,d,f});
+Object.keys(ENDS).forEach(k=>AD('e_'+k,ENDS[k][0],'Mở kết thúc này'));
+ST.forEach(([k,n])=>AD('s_'+k,n+' tuyệt đối','Đưa '+n+' lên 100',()=>G&&G.st[k]>=100));
+[[1,'Món đầu tiên'],[5,'Biết vào bếp'],[15,'Đầu bếp nhỏ'],[30,'Đầu bếp gia đình'],[60,'Bếp trưởng'],[100,'Bếp trưởng thiên hà'],[150,'Huyền thoại ẩm thực'],[RX.length,'Sách nấu ăn hoàn chỉnh']].forEach(([n,t])=>AD('cb'+n,t,`Khám phá ${n} món`,()=>AS.cb.length>=n));
+[[10,'Chăm vào bếp'],[50,'Bếp không tắt lửa'],[150,'Nhà hàng một Zib']].forEach(([n,t])=>AD('ck'+n,t,`Nấu tổng cộng ${n} món`,()=>AS.c.cook>=n));
+RARE.forEach(k=>AD('r_'+k,'Có được '+ING[k].n,'Nhận nguyên liệu hiếm này qua sự kiện'));
+AD('w1','Tiếng nói đầu tiên','Hiểu được từ đầu tiên của một con người');AD('w9','Thông thạo','Hiểu cả 9 từ của một con người',()=>G&&G.known.length>=9);
+Object.keys(OUT).filter(k=>k!=='tee').forEach(k=>AD('o_'+k,'Mặc '+OUT[k].n,'Cho con người mặc '+OUT[k].n));
+AD('u1','Sửa sang tàu','Mua nâng cấp đầu tiên');AD('uall','Con tàu hoàn hảo','Mua mọi nâng cấp',()=>G&&Object.keys(UPG).every(k=>G.owned.includes(k)));
+AD('i1','Người nuôi gương mẫu','Đạt một buổi kiểm kê');AD('i5','Hồ sơ sạch','Đạt tổng cộng 5 buổi kiểm kê',()=>AS.c.insp>=5);AD('itr','Phiên dịch viên','Trả lời đúng 4/4 câu phiên dịch');AD('isc','Tay quét vàng','Quét trúng cả 3 lượt');
+[[50,'Thân quen'],[80,'Gắn bó'],[100,'Không thể tách rời']].forEach(([n,t])=>AD('b'+n,t,`Gắn kết đạt ${n}`,()=>G&&G.bond>=n));
+[[5,'Những ngày đầu'],[15,'Góc ký ức'],[30,'Ngăn kéo đầy ảnh']].forEach(([n,t])=>AD('m'+n,t,`Có ${n} ký ức với một con người`,()=>G&&G.mem.length>=n));
+[[20,'Trưởng thành'],[50,'Nửa đời người'],[80,'Thượng thọ'],[95,'Trường thọ']].forEach(([n,t])=>AD('a'+n,t,`Nuôi con người tới ${n} tuổi`,()=>G&&G.age>=n));
+[[1,'Lần đầu làm cha mẹ'],[3,'Kinh nghiệm đầy mình'],[5,'Trạm cứu hộ quen mặt']].forEach(([n,t])=>AD('ad'+n,t,`Nhận nuôi ${n} con người`,()=>AS.c.adopt>=n));
+AD('mis5','Mắt diều hâu','Ngăn 5 lần nghịch ngợm',()=>AS.c.mis>=5);AD('mthach','Ối, phát sáng','Để con người ăn thạch phát sáng');
+[[10,'Biết lắng nghe'],[50,'Thấu hiểu'],[200,'Đọc vị con người']].forEach(([n,t])=>AD('n'+n,t,`Đáp ứng ${n} nhu cầu`,()=>AS.c.needs>=n));
+AD('fail1','Ai cũng có lần đầu','Để lỡ một nhu cầu');AD('sl10','Giấc ngủ vàng','10 đêm con người ngủ ngon trên giường',()=>AS.c.nights>=10);AD('wake','Ai bật đèn đấy?!','Đánh thức con người bằng đèn');
+AD('c300','Hũ tinh thạch','Có 300 tinh thạch',()=>G&&G.cry>=300);AD('c1000','Đại gia Zorb','Có 1000 tinh thạch',()=>G&&G.cry>=1000);
+AD('ev10','Đời nhiều biến cố','Gặp 10 sự kiện khác nhau',()=>AS.c.ev.length>=10);AD('ev30','Cuốn biên niên sử','Gặp 30 sự kiện khác nhau',()=>AS.c.ev.length>=30);
+AD('act7','Đa tài','Cùng con người làm đủ 7 hoạt động',()=>G&&G.acts.length>=7);AD('spend','Tín đồ mua sắm','Tiêu tổng cộng 500 tinh thạch',()=>AS.c.spent>=500);
+AD('fav','Đúng món ruột','Cho con người ăn món ruột');AD('legend','Siêu đầu bếp','Nấu món 3 nguyên liệu có ít nhất 2 nguyên liệu hiếm');AD('perfect','Ngày hoàn hảo','Kết thúc ngày khi con người ngủ ngon và mọi chỉ số tình trạng từ 70');AD('fast','Phản xạ thần tốc','Đáp ứng một nhu cầu trong vòng 5 giây');
+const ACHM=Object.fromEntries(ACH.map(a=>[a.id,a]));
+let toastQ=0;
+function ach(id){if(AS.u[id]||!ACHM[id])return;AS.u[id]=Date.now();saveAS();const d=document.createElement('div');d.textContent='Thành tựu mới: '+ACHM[id].n;setTimeout(()=>{$('#toast').appendChild(d);sfx('ach');setTimeout(()=>d.remove(),4100)},(toastQ++%4)*600);setTimeout(()=>toastQ=Math.max(0,toastQ-1),2500)}
+function checkAch(){for(const a of ACH)if(a.f&&!AS.u[a.id]&&a.f())ach(a.id)}
+// ---------- sound & music ----------
+let AC=null,musG=null,snd=true,mus=true;try{snd=localStorage.getItem('ahSound')!=='0';mus=localStorage.getItem('ahMusic')!=='0'}catch(e){}
+const MUS={next:0,step:0};
+function initAudio(){if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();musG=AC.createGain();musG.gain.value=mus?1:0;musG.connect(AC.destination);MUS.next=AC.currentTime+.2;setInterval(musTick,120)}catch(e){AC=null}}
+document.addEventListener('pointerdown',initAudio);document.addEventListener('keydown',initAudio);
+function tone(f,d,t,v,dl,dest){if(!AC)return;const n=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.07,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(dest||AC.destination);o.start(n);o.stop(n+d+.02)}
+function sfx(k){if(!snd||!AC)return;try{({pick:()=>tone(660,.12,'triangle'),ok:()=>[523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.07,i*.09)),bad:()=>[220,165].forEach((f,i)=>tone(f,.25,'sawtooth',.04,i*.15)),warn:()=>[880,660].forEach((f,i)=>tone(f,.1,'square',.035,i*.12)),ach:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,.2,'triangle',.06,i*.08)),cook:()=>[392,523].forEach((f,i)=>tone(f,.15,'square',.03,i*.1))})[k]()}catch(e){}}
+function speak(w){if(!snd||!AC)return;try{[...w.replace(/[ !]/g,'')].forEach((c,i)=>tone(320+(c.charCodeAt(0)%24)*24,.09,'sine',.06,i*.075))}catch(e){}}
+const midi=n=>440*Math.pow(2,(n-69)/12),PENTA=[60,62,64,67,69,72,74,76,79];
+const DAYP=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],NIGHTP=[[57,60,64],[53,57,60],[48,52,55],[52,55,59]];
+function mnote(f,d,type,v,t){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(musG);o.start(t);o.stop(t+d+.05)}
+function musTick(){if(!AC||!mus||AC.state!=='running')return;if(MUS.next<AC.currentTime)MUS.next=AC.currentTime+.05;
+ const night=!!(S&&S.on&&(S.clock>=19||!S.sun)),spb=60/(night?60:80)/2,P=night?NIGHTP:DAYP;
+ while(MUS.next<AC.currentTime+.5){const st=MUS.step,ch=P[Math.floor(st/16)%4],t=MUS.next;
+  if(st%16===0)ch.forEach(n=>mnote(midi(n-12),spb*16,'triangle',.018,t));
+  if(st%4===0)mnote(midi(ch[0]-24),spb*3.5,'sine',.045,t);
+  if(Math.random()<(night?.3:.5)){const n=Math.random()<.5?ch[R(3)]+12:pk(PENTA)+(night?-12:0);mnote(midi(n),spb*(night?3:1.8),'sine',night?.022:.028,t)}
+  MUS.next+=spb;MUS.step++}}
+function setMusic(on){mus=on;try{localStorage.setItem('ahMusic',on?'1':'0')}catch(e){}if(musG)musG.gain.value=on?1:0}
+// ---------- state ----------
+let G=null,S=null,timers=[];
+const saveRun=()=>{try{G?localStorage.setItem('ahRun3',JSON.stringify(G)):localStorage.removeItem('ahRun3')}catch(e){}};
+const loadRun=()=>{try{return JSON.parse(localStorage.getItem('ahRun3')||'null')}catch(e){return null}};
+const A={x:200,y:560,sp:230,dir:1,path:[]},H={x:125,y:300,sp:85,dir:1,path:[],wt:2};
+const elA=$('#alien'),elH=$('#human'),later=(s,fn)=>timers.push({t:s,fn});
+const fmt=s=>s.replace(/\{n\}/g,G.name).replace(/\{sp\}/g,G.spouse||'Mirra').replace(/\{mem\}/g,G.mem.length).replace(/\{(\w+)\}/g,(m,k)=>G.lang[k]?'"'+G.lang[k]+'"':m);
+const known=k=>G.known.includes(k);
+function bond(d){if(!d||!G)return;G.bond=cl(G.bond+d);if(S&&S.on){pop((d>0?'+':'')+d+' Gắn kết',d>0?'#ff8fb1':'#ff8f75');if(d>0)burst('heart')}}
+function burst(k){const g=document.createElementNS('http://www.w3.org/2000/svg','g');const sc=G?hs():1;g.innerHTML=[-14,0,14].map((dx,i)=>k==='heart'?`<path class="fly" style="animation-delay:${i*.15}s" transform="translate(${H.x+dx},${H.y-60*sc})" d="M0,3 C-7,-4 -12,3 0,11 C12,3 7,-4 0,3Z" fill="#ff6b8a" stroke="#2b2238" stroke-width="1.5"/>`:`<path class="fly" style="animation-delay:${i*.12}s" transform="translate(${H.x+dx*1.4},${H.y-50*sc})" d="M0,-7 L2,-2 7,0 2,2 0,7 -2,2 -7,0 -2,-2Z" fill="#ffd84a" stroke="#2b2238" stroke-width="1.2"/>`).join('');$('#pops').appendChild(g);setTimeout(()=>g.remove(),1800)}
+function mem(t){G.mem.push(`${G.age} tuổi: ${t}`)}
+function learn(k){if(known(k))return false;G.known.push(k);ach('w1');mem(`hiểu được từ "${G.lang[k]}" nghĩa là ${MEAN[k].toLowerCase()}`);return true}
+function genLang(){const C='bkmnptlzrvghsd'.split(''),V=['a','e','i','o','u','ơ','ô','ư','y'],used=new Set(),L={};
+ for(const k in MEAN){let s;do{s='';const n=Math.random()<.55?2:1;for(let i=0;i<n;i++)s+=pk(C)+pk(V);if(n===1)s+=pk(C)+pk(V)}while(used.has(s));used.add(s);if(Math.random()<.3)s=s+' '+s;L[k]=s}return L}
+function newHuman(){const st={};ST.forEach(([k,,p])=>st[k]=p?5+R(15):80);const simple=RX.filter(r=>r.ing.length<=2&&r.ing.every(k=>!ING[k].r));const fav=pk(simple);
+ return{name:pk(NAMES),skin:pk(SKIN),hair:pk(HAIR),hs:R(5),lang:genLang(),known:[],life:55+R(41),age:2+R(4),day:1,st,cry:60,owned:[],wear:['tee'],outfit:'tee',inv:[],strikes:0,thach:0,seen:[],lastInsp:0,vuiSum:0,heard:0,
+  flags:{},log:[],spouse:'Mirra',bond:30,mem:[],acts:[],fav:fav.id,hate:pk(RAW.filter(k=>!fav.ing.includes(k))),kf:0,kh:0,pan:{trung:3,bot:2,gao:2,rau:1,sua:1}}}
+// ---------- scene ----------
+const RSTY=[{p:'pDots',fl:'pWood',w:['#f0cde2','#d8a6c4'],lx:200},{p:'pStripe',fl:'pCarpet',w:['#f7e8b5','#e6cf88'],lx:400},{p:'pTile',fl:'pFloorT',w:['#cdf0ee','#9fd6d3'],lx:790},
+ {p:'pCheck',fl:'pKitch',w:['#fad9bb','#ebb68e'],lx:200,low:1},{p:'pLeaf',fl:'pSoil',w:['#d3efd0','#a3d2a0'],grow:1},{p:'pPanel',fl:'pGrate',w:['#c2d7f0','#8fb0d8'],lx:730}];
+{let st='',seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;for(let i=0;i<120;i++){const tw=r()<.3;st+=`<circle cx="${(r()*980).toFixed(0)}" cy="${(r()*620).toFixed(0)}" r="${(r()*1.6+.4).toFixed(1)}" fill="#fff" opacity="${(r()*.6+.3).toFixed(2)}"${tw?` class="tw" style="animation-delay:${(r()*3).toFixed(2)}s"`:''}/>`}$('#starsG').innerHTML=st;
+ let rv='';for(let x=80;x<=900;x+=30){rv+=`<circle cx="${x}" cy="60" r="2.2"/><circle cx="${x}" cy="583" r="2.2"/>`}for(let y=100;y<=540;y+=30){rv+=`<circle cx="31" cy="${y}" r="2.2"/><circle cx="949" cy="${y}" r="2.2"/>`}$('#rivets').innerHTML=rv;
+ $('#rooms').innerHTML=ROOMS.map((R,i)=>{const s=RSTY[i],y0=R.f?330:70,fy=FY[R.f],x=R.x+3,w=294,h=fy-y0;
+  return `<linearGradient id="wg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.w[0]}"/><stop offset="1" stop-color="${s.w[1]}"/></linearGradient>
+  <rect x="${x}" y="${y0}" width="${w}" height="${h}" fill="url(#wg${i})"/>
+  <rect x="${x}" y="${s.low?fy-110:y0}" width="${w}" height="${s.low?84:h}" fill="url(#${s.p})"/>
+  <rect x="${x}" y="${fy-58}" width="${w}" height="32" fill="${s.w[1]}" opacity=".55"/><rect x="${x}" y="${fy-60}" width="${w}" height="4" fill="#fff" opacity=".45"/>
+  <rect x="${x}" y="${fy-26}" width="${w}" height="26" fill="url(#${s.fl})"/><rect x="${x}" y="${fy-27}" width="${w}" height="3" fill="#2b2238" opacity=".35"/>
+  <rect x="${x}" y="${y0}" width="${w}" height="${h}" fill="url(#vign)"/><rect x="${x}" y="${y0}" width="${w}" height="${h}" fill="url(#vignV)"/>
+  ${s.grow?`<g><rect x="360" y="${y0+38}" width="90" height="9" rx="4" fill="#3a3a48" class="ol1"/><rect x="364" y="${y0+44}" width="82" height="3" fill="#ff9ad6"/><path class="lampg" d="M366,${y0+47} L346,${fy-26} H464 L444,${y0+47}Z" fill="url(#growG)"/>
+   <rect x="528" y="${y0+6}" width="96" height="9" rx="4" fill="#3a3a48" class="ol1"/><rect x="532" y="${y0+12}" width="88" height="3" fill="#ff9ad6"/><path class="lampg" d="M534,${y0+15} L514,${fy-26} H638 L618,${y0+15}Z" fill="url(#growG)"/></g>`
+   :`<g><rect x="${s.lx-3}" y="${y0}" width="6" height="8" fill="#2b2238"/><path d="M${s.lx-17},${y0+19} Q${s.lx},${y0+1} ${s.lx+17},${y0+19}Z" fill="#fff3c4" class="ol1"/><path class="lampg" d="M${s.lx-14},${y0+19} L${s.lx-100},${fy-26} H${s.lx+100} L${s.lx+14},${y0+19}Z" fill="url(#lampG)"/></g>`}
+  <rect x="${x+8}" y="${y0+7}" width="${R.n.length*8+18}" height="23" rx="8" fill="#fff" opacity=".72" class="ol1"/><text x="${x+17}" y="${y0+24}" class="rl">${R.n}</text>`}).join('');
+ $('#deco').innerHTML=
+  // floor slabs and walls
+  `<rect x="36" y="300" width="908" height="30" fill="url(#slab)" class="ol"/><rect x="38" y="302" width="904" height="4" fill="#fff" opacity=".28"/><rect x="36" y="560" width="908" height="17" fill="url(#slab)" class="ol"/>`
+  +[337,637].map(x=>`<rect x="${x}" y="70" width="6" height="142" fill="url(#slab)" class="ol1"/><rect x="${x}" y="330" width="6" height="142" fill="url(#slab)" class="ol1"/>`).join('')
+  // bedroom: porthole, garland, rug
+  +`<path d="M58,100 Q190,124 322,100" stroke="#8a6a9a" stroke-width="1.5" fill="none"/>`+[80,115,150,185,220,255,290].map((x,i)=>`<path d="M${x},${108+Math.sin(i/6*Math.PI)*10} l3,6 6,1 -4.5,4 1,6 -5.5,-3 -5.5,3 1,-6 -4.5,-4 6,-1z" fill="${['#ffd84a','#fff','#7fe0ff'][i%3]}" stroke="#2b2238" stroke-width="1.2"/>`).join('')
+  +`<circle cx="150" cy="160" r="30" fill="url(#metal)" class="ol"/><circle cx="150" cy="160" r="22" fill="#0b1a24" class="ol1"/><circle cx="159" cy="152" r="7" fill="url(#planetG)"/><circle cx="141" cy="168" r="1.5" fill="#fff"/><circle cx="160" cy="171" r="1" fill="#fff"/><circle cx="138" cy="150" r="1.2" fill="#fff"/><path d="M134,148 q8,-7 17,-5" stroke="#fff" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>`
+  +`<ellipse cx="210" cy="297" rx="62" ry="5" fill="#b07ad9" opacity=".5"/>`
+  // living: window to Earth, rug, frame
+  +`<g transform="translate(-22,12)"><rect x="356" y="94" width="100" height="90" rx="20" fill="url(#metal)" class="ol"/><rect x="364" y="102" width="84" height="74" rx="14" fill="#0b1a24" class="ol1"/><circle cx="420" cy="148" r="22" fill="url(#earthG)"/><path d="M406,140 q8,-7 15,1 q-3,9 -13,5Z M422,158 q8,-2 10,5 q-6,3 -10,-5Z" fill="#6fd17a" opacity=".85"/><path d="M402,132 q10,-8 22,-6" stroke="#fff" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/><circle cx="378" cy="116" r="1.4" fill="#fff"/><circle cx="436" cy="114" r="1" fill="#fff"/><circle cx="384" cy="162" r="1.2" fill="#fff"/><path d="M370,108 l20,-4" stroke="#fff" stroke-width="5" opacity=".18" stroke-linecap="round"/></g>`
+  +`<ellipse cx="400" cy="297" rx="78" ry="5" fill="#ff8f5a" opacity=".45"/>`
+  // bathroom: mirror, towel, mat
+  +`<rect x="846" y="96" width="68" height="80" rx="32" fill="url(#metal)" class="ol"/><rect x="852" y="102" width="56" height="68" rx="26" fill="#dff7ff"/><path d="M862,142 l24,-28 M868,156 l30,-34" stroke="#fff" stroke-width="5" opacity=".85" stroke-linecap="round"/>`
+  +`<path d="M668,126 H718" stroke="#2b2238" stroke-width="6" stroke-linecap="round"/><path d="M668,126 H718" stroke="#c9d6dc" stroke-width="3" stroke-linecap="round"/><rect x="676" y="126" width="32" height="48" rx="5" fill="#ff8fb1" class="ol"/><path d="M676,160 H708 M676,166 H708" stroke="#fff" stroke-width="2.5"/><ellipse cx="728" cy="297" rx="50" ry="4.5" fill="#5ec8ff" opacity=".4"/>`
+  // kitchen: cabinet, counter, hanging pans
+  +`<rect x="118" y="352" width="96" height="42" rx="5" fill="url(#woodG)" class="ol"/><path d="M166,355 V391" stroke="#6b4228" stroke-width="2"/><circle cx="160" cy="374" r="2.6" fill="#ffd84a" class="ol1"/><circle cx="172" cy="374" r="2.6" fill="#ffd84a" class="ol1"/>`
+  +`<rect x="130" y="512" width="208" height="48" fill="url(#woodG)" class="ol"/><rect x="126" y="503" width="216" height="10" rx="3" fill="#efe4d4" class="ol"/><path d="M200,518 V554 M290,518 V554" stroke="#6b4228" stroke-width="2"/><rect x="146" y="532" width="14" height="4" rx="2" fill="#ffd84a"/>`
+  +`<path d="M222,398 H292" stroke="#2b2238" stroke-width="5" stroke-linecap="round"/><path d="M222,398 H292" stroke="#9aaab3" stroke-width="2.5" stroke-linecap="round"/><path d="M236,398 v6 M272,398 v6" stroke="#2b2238" stroke-width="1.5"/><circle cx="236" cy="416" r="11" fill="#3a3a48" class="ol1"/><circle cx="272" cy="414" r="9" fill="#c8653c" class="ol1"/><path d="M236,405 v-0 M272,405" stroke="#2b2238"/>`
+  // greenhouse vines
+  +[[540,0],[600,1]].map(([x,k])=>`<path d="M${x},345 q${k?8:-8},20 0,40 q${k?-8:8},18 0,34" stroke="#3d8a3a" stroke-width="3" fill="none"/><ellipse cx="${x+(k?6:-6)}" cy="362" rx="6" ry="3.5" fill="#5cb85c" class="ol1"/><ellipse cx="${x+(k?-6:6)}" cy="396" rx="6" ry="3.5" fill="#5cb85c" class="ol1"/>`).join('')
+  // cockpit: windscreen with warp streaks, porthole
+  +`<g transform="translate(712,366) scale(.75) translate(-730,-346)"><path d="M664,346 H796 Q806,346 803,356 L791,412 Q789,420 780,420 H680 Q671,420 669,412 L657,356 Q654,346 664,346Z" fill="url(#metal)" class="ol"/><path d="M670,354 H790 L779,410 H681Z" fill="#0b1a24"/><g class="warp" stroke="#bff0ff" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M690,368 h22"/><path d="M730,382 h30"/><path d="M700,396 h16"/><path d="M748,362 h20"/></g><circle cx="770" cy="398" r="9" fill="url(#planetG)"/></g>`
+  +`<circle cx="914" cy="368" r="20" fill="url(#metal)" class="ol"/><circle cx="914" cy="368" r="14" fill="#0b1a24" class="ol1"/><circle cx="909" cy="364" r="1.8" fill="#fff"/><circle cx="919" cy="372" r="1.3" fill="#fff"/>`;}
+function renderObjs(){$('#objs').innerHTML=OBJ.map(o=>{const gh=o.req&&!G.owned.includes(o.req);return `<g class="obj${gh?' ghost':''}" data-id="${o.id}" transform="translate(${o.x},${FY[o.f]})" tabindex="0" role="button" aria-label="${o.n}"><g class="art">${o.a}</g><rect x="${o.h[0]}" y="${o.h[1]}" width="${o.h[2]}" height="${o.h[3]}" fill="transparent"/><text class="lbl" x="0" y="${o.lb||o.h[1]-6}">${o.n}${gh?' (chưa mua)':''}</text></g>`}).join('');
+ sunState(S.sun);tubState(S.tub);thermoState(S.thermo)}
+const HAIRS=['M-15,-52 Q-15,-68 0,-67 Q15,-68 15,-52 Q10,-60 2,-58 Q-6,-62 -15,-52Z','M-16,-46 Q-19,-69 0,-68 Q19,-69 16,-46 L16,-38 Q12,-42 12,-54 Q0,-59 -12,-54 Q-12,-42 -16,-38Z','M-15,-52 L-14,-64 L-8,-60 L-4,-71 L1,-62 L6,-71 L9,-61 L15,-64 L15,-52 Q8,-58 0,-57 Q-8,-58 -15,-52Z','M-15,-52 Q-15,-68 0,-67 Q15,-68 15,-52 Q8,-58 0,-58 Q-8,-58 -15,-52Z M-20,-64 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0Z M8,-64 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0Z','M-16,-50 a5,5 0 0,1 4,-9 a5,5 0 0,1 7,-6 a5,5 0 0,1 10,0 a5,5 0 0,1 7,6 a5,5 0 0,1 4,9 Q8,-58 0,-57 Q-8,-58 -16,-50Z'];
+function dressHuman(){document.querySelectorAll('#human .sk').forEach(e=>e.setAttribute('fill',G.skin));
+ $('#hHair').innerHTML=`<path d="${HAIRS[(G.hs||0)%HAIRS.length]}" fill="${G.age>=60?'#d9d9d9':G.hair}" class="ol"/><path d="M-8,-63 q6,-3 12,-1" stroke="#fff" stroke-width="2.5" opacity=".35" fill="none" stroke-linecap="round"/>`;
+ const o=OUT[G.outfit];$('#hShirt').setAttribute('fill',o.c);$('#hAcc').innerHTML=o.a+(G.age>=60?'<path d="M17,-26 Q21,-30 22,-26 L24,0" stroke="#2b2238" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M17,-26 Q21,-30 22,-26 L24,0" stroke="#8a5a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/>':'')}
+const hs=()=>G.age<8?.72:G.age<14?.86:1;
+// ---------- helpers ----------
+const msg=(t,t2)=>{$('#msg').textContent='Zib: '+t;$('#msg2').textContent=t2||''};
+const floorOf=c=>c.y<(FY[0]+FY[1])/2?0:1;
+function go(c,x,f,done){const fl=floorOf(c);c.path=[];if(fl!==f||Math.abs(c.y-FY[fl])>1)c.path.push({x:TUBE,y:FY[fl]},{x:TUBE,y:FY[f]});c.path.push({x,y:FY[f]});c.done=done||null}
+function step(c,dt){if(!c.path.length)return;const p=c.path[0],dx=p.x-c.x,dy=p.y-c.y,d=Math.hypot(dx,dy),m=c.sp*dt;if(Math.abs(dx)>1)c.dir=dx>0?1:-1;
+ if(d<=m){c.x=p.x;c.y=p.y;c.path.shift();if(!c.path.length&&c.done){const f=c.done;c.done=null;f()}}else{c.x+=dx/d*m;c.y+=dy/d*m}}
+let popN=0;
+function pop(t,col){const e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('class','pop');e.setAttribute('x',H.x);e.setAttribute('y',H.y-70-(popN++%4)*16);e.setAttribute('fill',col);e.textContent=t;$('#pops').appendChild(e);setTimeout(()=>e.remove(),1700)}
+function fx(o,dim=1,show=true){const out=[];for(const k in o){let v=o[k];if(!(k in G.st))continue;
+ if(PERS.includes(k)&&v>0){if(OUT[G.outfit].b===k)v*=1.5;v=Math.max(1,Math.round(v*dim))}
+ const b=G.st[k];G.st[k]=cl(b+v);const d=Math.round(G.st[k]-b);if(d){out.push([k,d]);if(show&&S&&S.on)pop((d>0?'+':'')+d+' '+SN[k],d>0?'#6fe3b4':'#ff8f75')}}
+ if(G.st.hp<=0&&S&&S.on)later(.1,()=>ending('sick'));return out}
+const chgHtml=a=>a.length?'<p class="chg">'+a.map(([k,d])=>`<span class="${d>0?'up':'dn'}">${SN[k]||k} ${d>0?'+':''}${d}</span>`).join(' · ')+'</p>':'';
+function renderInv(){$('#inv').innerHTML=[0,1,2,3].map(i=>{const it=G.inv[i],I=info(it);return I?`<div class="slot full${i===S.sel?' sel':''}" data-s="${i}" tabindex="0" role="button" aria-pressed="${i===S.sel}" title="${I.n}"><svg viewBox="-24 -24 48 48">${I.d}</svg><span>${I.n}</span><button class="x" data-drop="${i}" aria-label="Bỏ ${I.n}">×</button></div>`:`<div class="slot">Trống</div>`}).join('');
+ const I=info(G.inv[S.sel]);$('#held').innerHTML=I?I.d:''}
+function addItem(it){if(G.inv.length>=4){msg('Túi đầy rồi! Bỏ bớt một món (nút × trên ô đồ).');return false}G.inv.push(it);S.sel=G.inv.length-1;renderInv();return true}
+function pick(it){if(addItem(it)){sfx('pick');msg('Đã lấy: '+ITEMS[it].n+'.')}}
+function take(k){G.inv.splice(k,1);S.sel=G.inv.length?Math.min(S.sel,G.inv.length-1):-1;renderInv()}
+function find(ids){if(ids.includes(G.inv[S.sel]))return S.sel;return G.inv.findIndex(x=>ids.includes(x))}
+function mood(c,s){elH.classList.remove('joy','sick','shiver');if(c)elH.classList.add(c);if(s)later(s,()=>elH.classList.remove(c))}
+function sunState(on){S.sun=on;document.querySelectorAll('.lampg').forEach(e=>e.setAttribute('opacity',on?1:0));$('#dark').setAttribute('opacity',on?0:.66);const l=$('#sunLed');if(l){l.setAttribute('fill',on?'#ffd84a':'#444');$('#sunLev').setAttribute('y',on?-120:-108)}$('#nl').setAttribute('opacity',!on&&G&&G.owned.includes('night')?1:0)}
+function tubState(t){S.tub=t;const c=$('#tubC');if(c){c.setAttribute('fill',t==='acid'?'#c6ff3a':'#5ec8ff');c.setAttribute('opacity',t==='empty'?0:1)}}
+function thermoState(t){S.thermo=t;const e=$('#thermoT');if(e){e.textContent=t==='cold'?'-40°':'25°';e.setAttribute('fill',t==='cold'?'#7fd0ff':'#ffb060')}}
+function pantryTxt(){const a=Object.keys(ING).filter(k=>G.pan[k]>0).map(k=>`${ING[k].n} ×${G.pan[k]}`);return a.length?a.join(', '):'trống trơn'}
+function addRare(k,n=1){G.pan[k]=(G.pan[k]||0)+n;ach('r_'+k)}
+// ---------- actions ----------
+function use(o){const id=o.id;
+ if(o.req&&!G.owned.includes(o.req)){msg(o.n+' chưa có trên tàu.','Mua ở Cửa hàng (mục Nâng cấp).');return}
+ if(ACTS[id]){callHuman(o);return}
+ if(o.pick){pick(o.pick);return}
+ if(id==='fridge')msg('Kho nguyên liệu: '+pantryTxt()+'.','Nấu ở Bếp & lò nướng, xay đồ uống ở Máy xay. Mua thêm nguyên liệu ở Cửa hàng.');
+ else if(id==='stove')cookUI('stove');else if(id==='blender')cookUI('xay');
+ else if(id==='thermo'){if(S.thermo==='cold'){thermoState('warm');msg('Vặn nhiệt độ lên 25°. Nóng như sa mạc với Zib...');if(S.need==='cold')satisfy({hp:3})}else msg('Nhiệt độ đang 25°. Vặn xuống nữa thì con người đóng băng mất.')}
+ else if(id==='sun')toggleSun();
+ else if(id==='valve'){if(S.tub==='acid'){tubState('empty');msg('Xả axit... xèo xèo. Bồn tắm trống rồi.')}else msg('Van xả. Bồn đâu còn axit.')}
+ else if(id==='sink'){const k=find(['ly']);
+  if(G.inv[S.sel]!=='ly'&&S.tub==='empty'){tubState('water');msg('Mở vòi xả đầy bồn bằng nước ấm.');checkBath()}
+  else if(k>=0){G.inv[k]='nuoc';S.sel=k;renderInv();msg('Rót đầy một ly nước trong vắt. Không phát sáng gì cả, lạ thật.')}
+  else if(S.tub==='acid')msg('Vòi nước đây. Nhưng bồn tắm vẫn đầy axit, phải xả trước đã.');
+  else msg('Nước chảy róc rách. Cần một cái ly để hứng.')}
+ else if(id==='tub'){msg({acid:'Bồn đầy axit tẩy rửa, chuẩn vệ sinh hành tinh Zorb.',empty:'Bồn trống. Cần thêm nước.',water:'Bồn nước ấm đã sẵn sàng.'}[S.tub]);checkBath()}
+ else if(id==='bed')msg(S.sleep?'Nó đang ngủ ngon.':'Giường của con người.','Tắt công tắc mặt trời để nó lên giường ngủ. Đi ngủ trước 22 giờ thì ngủ đủ giấc.');
+ else if(id==='ward')wardrobe()}
+function toggleSun(){const now=performance.now();S.sw=(S.sw||[]).filter(t=>now-t<6000);S.sw.push(now);
+ if(S.sw.length>=4&&!S.dizzy){S.dizzy=1;later(8,()=>S.dizzy=0);fx({vui:-5});bond(-1);msg('Đèn chớp tắt liên tục làm con người chóng mặt!','Đừng nghịch công tắc nữa.')}
+ if(S.sun){
+  if(S.need&&S.need!=='tired'){sunState(false);fx({vui:-2});msg('Tắt đèn... nhưng nó đang khó chịu chuyện khác, giật mình vì tối.','Đèn tự bật lại.');later(2,()=>{if(!S.sleep)sunState(true)});return}
+  sunState(false);H.act=0;H.mis=null;msg(S.clock<17?'Tắt đèn giữa ban ngày? Con người lê về giường ngủ trưa...':'Tắt mặt trời nhân tạo. Con người lê về giường...');goBed()}
+ else{sunState(true);
+  if(S.afraid){S.afraid=0;elH.classList.remove('afraid');msg('Bật đèn lại. Con người thôi khóc, nhưng vẫn chưa ngủ.','Trẻ con người sợ bóng tối. Thử dỗ nó (bấm vào nó), hoặc mua Đèn ngủ.')}
+  else if(S.sleep){const slept=S.clock-S.bedAt;
+   if(slept<2&&!S.floor){fx({vui:-10,nl:-10});bond(-4);ach('wake');sfx('bad');msg('Bật đèn khi nó vừa ngủ! Con người bị đánh thức, cáu kỉnh ra mặt.','Gắn kết giảm. Hãy để nó ngủ yên.')}
+   else msg('Bật đèn. Con người dụi mắt tỉnh dậy.');wake()}
+  else{H.path=[];msg('Bật lại mặt trời.')}}}
+function callHuman(o){const a=ACTS[o.id];
+ if(S.sleep){msg('Nó đang ngủ, để sau nhé.');return}
+ if(S.need&&S.need!=='bored'){msg('Nó đang khó chịu vì chuyện khác, chưa muốn chơi.','Xem bong bóng trên đầu nó.');return}
+ if(H.act){msg('Nó đang bận rồi.');return}
+ if(a.out&&G.outfit!==a.out){msg('Ra ngoài không gian mà không có đồ bảo hộ? Không được!','Cần mặc Bộ đồ phi hành (mua ở Cửa hàng, mặc ở Tủ quần áo).');return}
+ if(G.st.nl<10){msg('Nó mệt lả rồi, không làm nổi.','Cho nó ngủ để hồi Năng lượng.');return}
+ H.act=1;H.mis=null;msg('Zib rủ con người '+a.v+'.');
+ go(H,o.x+(o.id==='airlock'?-24:0),o.f,()=>{mood('joy');later(2.5,()=>{H.act=0;elH.classList.remove('joy');const n=(S.uses[o.id]=(S.uses[o.id]||0)+1);fx(a.fx,1/(1+.5*(n-1)));if(n<=2)bond(a.b);
+  if(!G.acts.includes(o.id))G.acts.push(o.id);
+  if(S.need==='bored')satisfy({vui:15});else msg('Xong! Con người có vẻ thích '+a.v+'.',n>1?'Làm lại nhiều lần trong ngày thì hiệu quả giảm dần.':'');
+  if(o.id==='sofa'&&G.st.vui>=80&&!known('love'))hear('love','Nó ôm chặt Zib và thì thầm điều gì đó.')})})}
+function hear(k,txt){const w=G.lang[k];const nw=learn(k);speak(w);msg(txt,`${G.name} nói "${w}!"`+(nw?` Zib đoán nghĩa là "${MEAN[k]}" và ghi vào sổ tay.`:` (Sổ tay: ${MEAN[k]})`))}
+function goBed(){go(H,112,0,()=>{if(!S.sun)sleepOrAfraid()})}
+function sleepOrAfraid(){if(G.age<13&&G.st.can<30&&!G.owned.includes('night')){S.afraid=1;elH.classList.add('afraid');sfx('warn');msg(`${G.name} sợ bóng tối, nằm khóc thút thít!`,'Bấm vào nó để dỗ dành, hoặc bật đèn. Mua Đèn ngủ ở Cửa hàng để nó không sợ nữa.');return}sleep()}
+function sleep(){S.sleep=1;S.bedAt=S.clock;S.afraid=0;elH.classList.remove('afraid','shiver');elH.classList.add('lie');$('#zzz').setAttribute('opacity',1);
+ if(S.need==='tired')satisfy({},true);const w=G.lang.night;const nw=learn('night');speak(w);
+ msg(S.clock>=22?'Con người chìm vào giấc ngủ, hơi muộn rồi.':'Con người chìm vào giấc ngủ.',`Nó lẩm bẩm "${w}"`+(nw?'. Zib đoán là "chúc ngủ ngon" và ghi vào sổ tay.':' (Sổ tay: Chúc ngủ ngon)'))}
+function collapse(){S.sleep=1;S.floor=1;S.bedAt=S.clock;H.path=[];H.act=0;H.mis=null;S.need=null;S.fix=0;elH.classList.add('lie');$('#zzz').setAttribute('opacity',1);sfx('bad');bond(-2);
+ msg(`${G.name} kiệt sức, ngủ gục ngay tại chỗ!`,'Năng lượng về 0. Ngủ trên sàn với đèn sáng thì không hồi Sức khỏe được bao nhiêu.')}
+function wake(){S.sleep=0;S.floor=0;elH.classList.remove('lie');$('#zzz').setAttribute('opacity',0);H.wt=2}
+function checkBath(){if(S.need!=='dirty'||S.tub!=='water'||S.fix)return;S.fix=1;go(H,728,0,()=>{H.bath=1;$('#bathFx').setAttribute('opacity',1);later(2.6,()=>{H.bath=0;$('#bathFx').setAttribute('opacity',0);tubState('empty');G.st.sach=100;satisfy({ky:1})})})}
+function give(n){const it=G.inv[S.sel];
+ if(Math.abs(H.x-A.x)>80||floorOf(H)!==floorOf(A)){if(n<6)approach(n+1);return}
+ A.dir=H.x>A.x?1:-1;
+ if(H.mis){H.mis=null;H.path=[];fx({ky:3,vui:-2});AS.c.mis++;sfx('pick');msg('Zib kịp ngăn lại! Không được nghịch cái đó!','Nó phụng phịu, nhưng học được một bài học. Kỷ luật tăng.');return}
+ if(S.afraid){S.afraid=0;elH.classList.remove('afraid');bond(3);fx({can:1,vui:5});if(!G.flags.comfort){G.flags.comfort=1;mem('lần đầu Zib dỗ nó ngủ trong bóng tối')}msg('Zib ngồi cạnh, vỗ về con người bằng tám xúc tu. Nó dần nín khóc.','Gắn kết tăng. Can đảm tăng một chút.');sleep();return}
+ if(S.sleep){msg(S.floor?'Nó ngủ gục trên sàn. Tắt đèn đi cho nó ngủ ngon hơn.':'Nó đang ngủ. Đừng đánh thức.');return}
+ if(!it){if(H.act||S.fix){msg('Nó đang bận.');return}interMenu();return}
+ if(H.act||S.fix){msg('Nó đang bận.');return}
+ const N=S.need;
+ if(it.startsWith('d:')){take(S.sel);eat(it,N);return}
+ if(it==='banh'){take(S.sel);if(N==='hungry')satisfy({no:20,vui:25});else{fx({no:20,vui:25});msg('Bánh kem! Nó ăn sạch, dính kem đầy mặt.')}return}
+ if(it==='nuoc'){take(S.sel);if(N==='thirsty')satisfy({no:5,hp:3});else{fx({no:3});msg('Nó nhấp một ngụm.')}return}
+ if(it==='bong'){take(S.sel);const n=(S.uses.ball=(S.uses.ball||0)+1);if(N==='bored')satisfy({vui:20,the:3});else{fx({vui:10,the:3,nl:-5},1/(1+.5*(n-1)));if(n<=2)bond(1);msg('Nó lăn bóng khắp phòng!')}return}
+ if(it==='thuoc'){take(S.sel);fx({hp:30});msg('Nó uống thuốc, nhăn mặt, rồi khỏe hơn hẳn.');return}
+ if(it==='vitamin'){take(S.sel);fx({hp:10,nl:15});msg('Viên vitamin vị cam. Nó thích.');return}
+ if(it==='thach'){take(S.sel);G.thach++;ach('mthach');sfx('bad');fx({hp:-15,vui:-10,to:2});bond(-4);mood('sick',2.2);msg('Nó ăn thạch phát sáng và... chuyển sang màu xanh lá. Không ổn rồi!',G.thach>=2?'Da nó có vẻ phát sáng nhẹ...':'Gắn kết giảm: nó bắt đầu nghi ngờ đồ Zib đưa.');return}
+ if(it==='nhien_lieu'){take(S.sel);sfx('bad');fx({hp:-15,can:3});bond(-4);mood('sick',2.2);msg('Nó uống nhiên liệu và ợ ra một đốm lửa nhỏ. Con người không chạy bằng nhiên liệu!');return}
+ fx({vui:-3});msg('Nó nhìn '+info(it).n.toLowerCase()+' rồi lắc đầu.')}
+function eat(it,N){const id=it.slice(2);
+ if(id==='fail'){const f={no:6,vui:-6};if(N==='hungry')satisfy(f,false,'Nó ăn món cháy khét cho đỡ đói, mặt nhăn như quả táo khô.');else{fx(f);msg('Món cháy khét... nó cố nuốt vì nể Zib.')}return}
+ const r=RX[+id],f=dishFx(r),drink=isDrink(r);let note='';
+ if(r.ing.includes(G.hate)){f.vui=(f.vui||0)-10;bond(-2);note=`Nó nhè ${ING[G.hate].n.toLowerCase()} ra, mặt nhăn nhó. Hình như nó ghét thứ này!`;if(!G.kh){G.kh=1;mem(`phát hiện nó ghét ${ING[G.hate].n.toLowerCase()}`)}}
+ else if(r.id===G.fav){f.vui=(f.vui||0)+15;bond(5);ach('fav');note='Mắt nó sáng rực! Đây chính là MÓN RUỘT của nó!';if(!G.kf){G.kf=1;mem(`tìm ra món ruột của nó: ${r.n.toLowerCase()}`)}}
+ else if(RX[G.fav].ing.some(k=>r.ing.includes(k)))note='Nó chép miệng thích thú. Có vẻ gần giống món ruột rồi.';
+ if((N==='hungry'&&!drink)||(N==='thirsty'&&drink)){satisfy(f,false,`${G.name} ${drink?'uống':'ăn'} ${r.n.toLowerCase()}. ${note}`);return}
+ if(N==='thirsty'&&!drink){fx(f);msg('Nó ăn xong lại càng khát hơn!',note||'Món này không phải đồ uống.');return}
+ if(N==='hungry'&&drink){fx(f);msg('Uống thì đỡ đói chút thôi, nó vẫn còn đói.',note||'Cần một món ăn thật sự.');return}
+ if(G.st.no>=92&&!drink){G.inv.push(it);renderInv();msg('Nó no căng rồi, lắc đầu từ chối.');return}
+ fx(f);msg(`Nó ${drink?'uống':'ăn'} ${r.n.toLowerCase()} ngon lành.`,note)}
+function approach(n){if(!n&&!H.act&&!S.need&&!H.mis)H.path=[];go(A,H.x+(A.x<H.x?-36:36),floorOf(H),()=>give(n))}
+// ---------- cooking ----------
+let pot=[],meth=null,cookAt='stove';
+function cookUI(at){cookAt=at;pause();pot=[];meth=null;renderCook()}
+function renderCook(note){const ms=cookAt==='xay'?['xay']:['chien','nuong','luoc','tron'];if(!ms.includes(meth))meth=ms[0];
+ const avail=k=>(G.pan[k]||0)-pot.filter(x=>x===k).length,have=Object.keys(ING).filter(k=>G.pan[k]>0);
+ showOv(`<h2>${cookAt==='xay'?'Máy xay':'Bếp & lò nướng'}</h2>${note||''}<p class="chg">Chọn tối đa 3 nguyên liệu và một cách chế biến. Kết hợp lạ có thể ra món mới, hoặc ra món cháy khét.</p>
+ <h3>Kho nguyên liệu</h3><div class="ings">${have.map(k=>`<button data-ing="${k}" ${avail(k)<=0||pot.length>=3?'disabled':''}><i class="sw" style="background:${ING[k].c}"></i>${ING[k].n}${ING[k].r?' (hiếm)':''} ×${avail(k)}</button>`).join('')||'<span class="lock">Kho trống. Mua nguyên liệu ở Cửa hàng.</span>'}</div>
+ <h3>Trong nồi</h3><div class="ings">${pot.map((k,i)=>`<button data-unpot="${i}"><i class="sw" style="background:${ING[k].c}"></i>${ING[k].n} ×</button>`).join('')||'<span class="lock">Chưa có gì</span>'}</div>
+ <h3>Cách chế biến</h3><div class="ings">${ms.map(m=>`<button data-meth="${m}" ${m===meth?'class="pri"':''}>${METH[m]}</button>`).join('')}</div>
+ <div class="row"><button class="pri" data-act="cookgo" ${pot.length&&G.inv.length<4?'':'disabled'}>Nấu!</button><button data-act="book">Sách nấu ăn (${AS.cb.length}/${RX.length})</button><button data-act="resume">Đóng</button></div>${G.inv.length>=4?'<p class="chg dn">Túi đầy, không còn chỗ để món ăn.</p>':''}`)}
+function cookGo(){if(!pot.length||G.inv.length>=4)return;const key=meth+':'+pot.slice().sort().join('+'),rid=RXK[key];pot.forEach(k=>G.pan[k]--);pot=[];AS.c.cook++;sfx('cook');
+ let note;if(rid==null){G.inv.push('d:fail');note=`<p class="dn">Khói đen bốc lên... ra <b>Món cháy khét</b>. Kết hợp này không thành món.</p>`}
+ else{const r=RX[rid];G.inv.push('d:'+rid);const nw=!AS.cb.includes(rid);if(nw)AS.cb.push(rid);if(r.ing.length===3&&r.ing.filter(k=>ING[k].r).length>=2)ach('legend');
+  note=`<p class="up">Ra lò: <b>${r.n}</b>${isDrink(r)?' (đồ uống)':''}.${nw?` Món mới! Đã ghi vào sách nấu ăn (${AS.cb.length}/${RX.length}).`:''}</p>`}
+ saveAS();S.sel=G.inv.length-1;renderInv();$('#steam').setAttribute('opacity',1);later(1.5,()=>$('#steam').setAttribute('opacity',0));renderCook(note)}
+function book(){const rows=RX.map(r=>AS.cb.includes(r.id)?`<div class="got"><b>${r.n}</b><small>${METH[r.m]}: ${r.ing.map(k=>ING[k].n).join(' + ')}${isDrink(r)?' · đồ uống':''}</small></div>`:`<div class="lock">??? <small>${METH[r.m]} · ${r.ing.length} nguyên liệu${r.ing.some(k=>ING[k].r)?' · có nguyên liệu hiếm':''}</small></div>`).join('');
+ showOv(`<h2>Sách nấu ăn</h2><p class="chg">Đã khám phá ${AS.cb.length}/${RX.length} món. Sách dùng chung cho mọi lần nhận nuôi.</p><div class="grid2">${rows}</div><div class="row"><button class="pri" data-act="${S&&S.on?'cookback':'menu'}">Quay lại</button></div>`)}
+// ---------- needs ----------
+function needInfo(){const k=S.need;return `Nó nói "${G.lang[k]}". `+(known(k)?`Sổ tay: ${MEAN[k]}.`:'Từ này chưa có trong sổ tay.')}
+function startNeed(k){S.need=k;S.fix=0;S.t=S.time=Math.max(32,48-Math.floor(G.day/4));
+ if(k==='cold'){thermoState('cold');mood('shiver')}
+ if(k==='dirty'){tubState('acid');$('#flies').setAttribute('opacity',1)}
+ if(k==='tired')goBed();else if(H.path.length&&H.path[H.path.length-1].y===H.y&&!H.act)H.path=[];
+ msg(k==='cold'?'Hệ thống tự hạ nhiệt xuống -40° cho "trong lành". Ơ, con người làm sao thế?':k==='dirty'?'Robot dọn dẹp vừa đổ đầy axit vào bồn tắm. Và con người có biểu hiện lạ.':'Con người có biểu hiện lạ!',NEEDS[k].cue+' '+needInfo());
+ $('#bubT').textContent=G.lang[k]+'!';speak(G.lang[k]);
+ if(G.owned.includes('trans')&&!known(k))later(10,()=>{if(S.need===k&&learn(k))msg('Máy phiên dịch: "'+G.lang[k]+'" nghĩa là '+MEAN[k].toUpperCase()+'.',NEEDS[k].cue)})}
+function satisfy(f,quiet,text){const k=S.need;if(!k)return;f=Object.assign({},f);if(k==='hungry')f.no=Math.max(f.no||0,25);const nw=learn(k),quick=S.time-S.t;fx(Object.assign({vui:5},f));G.cry+=3;AS.c.needs++;bond(quick<=12?3:2);if(quick<=5)ach('fast');
+ burst('star');S.need=null;S.fix=0;S.nc=8;$('#flies').setAttribute('opacity',0);elH.classList.remove('shiver');if(!S.sleep)mood('joy',1.8);H.wt=3;
+ sfx('ok');if(quiet)return;G.heard++;const tw=G.lang.thanks;speak(tw);let t2=`Nó nói "${tw}!"`;
+ if(G.heard>=2&&learn('thanks'))t2+=' Lần nào được giúp nó cũng nói vậy. Zib đoán là "cảm ơn".';
+ msg((text?text+' ':'')+(nw?`Ra vậy, "${G.lang[k]}" nghĩa là ${MEAN[k].toUpperCase()}! Đã ghi vào sổ tay.`:'Con người dễ chịu hơn rồi.')+' (+3 tinh thạch)',t2)}
+function fail(){const k=S.need;sfx('bad');ach('fail1');fx({vui:-12,hp:-6});bond(-4);S.need=null;S.fix=0;S.nc=7;thermoState('warm');elH.classList.remove('shiver');$('#flies').setAttribute('opacity',0);
+ msg('Hết giờ! Con người ngồi khóc. Zib đã không hiểu nó cần gì.',`Từ "${G.lang[k]}" vẫn còn là bí ẩn. Gắn kết giảm. Thử dùng Gợi ý lần sau.`)}
+function checkNeeds(){const s=G.st,c=[];if(s.no<50)c.push('hungry');if(s.sach<40)c.push('dirty');if(s.nl<30||(S.clock>=21&&s.nl<60))c.push('tired');if(s.vui<40)c.push('bored');
+ if(!c.length&&Math.random()<.25)c.push(G.outfit==='sweater'||Math.random()<.5?'thirsty':'cold');if(c.length)startNeed(pk(c))}
+// ---------- everyday interactions ----------
+const INTER={talk:{n:'Trò chuyện',d:'Hỏi chuyện, nghe nó kể.',base:.7,fx:{xa:3,vui:3},b:2},hug:{n:'Ôm',d:'Một cái ôm tám xúc tu.',base:.6,fx:{vui:8},b:3},praise:{n:'Khen ngợi',d:'Nói với nó rằng nó giỏi lắm.',base:.8,fx:{vui:5,can:2},b:2},
+ play:{n:'Chơi đùa',d:'Trốn tìm, đuổi bắt, thi ném bóng.',base:.65,fx:{vui:10,the:2,nl:-6},b:2},teach:{n:'Dạy điều mới',d:'Kể về các vì sao, dạy chữ Zorb.',base:.55,fx:{tri:4,to:2,nl:-3},b:1},
+ confide:{n:'Hỏi han tâm sự',d:'Hỏi xem dạo này nó nghĩ gì.',base:.5,fx:{tot:1},b:3},scold:{n:'Nhắc nhở',d:'Nghiêm khắc dạy nó phép tắc.',base:1,fx:{ky:4,vui:-6},b:-2}};
+const BT=b=>b<25?'xa cách':b<50?'dè dặt':b<75?'thân thiết':'gắn bó';
+const stg=()=>G.age<13?0:G.age<20?1:G.age<60?2:3;
+const TALK={tri:'{n} hỏi Zib vì sao các vì sao không rơi xuống, rồi tự đưa ra ba giả thuyết.',sang:'{n} kể một câu chuyện tự bịa về con rồng thạch phát sáng. Zib nghe say sưa.',the:'{n} hào hứng kể về kỷ lục chạy vòng ống dịch chuyển mới nhất của mình.',xa:'{n} kể không ngừng về những người bạn ở trạm bên, bắt chước giọng từng người.',
+ can:'{n} kể kế hoạch trèo ra ngoài thân tàu "chỉ để xem thử". Zib toát mồ hôi xanh.',tot:'{n} hỏi hôm nay Zib có mệt không, rồi rót cho Zib một ly nước.',to:'{n} hỏi Zib một tràng: Zib ngủ thế nào? Zib có rốn không? Thạch có biết buồn không?',ky:'{n} trình bày kế hoạch ngày mai, chia rõ theo từng giờ.'};
+const ITX={
+ talk:{no:['{n} đang mải chơi, chỉ ậm ừ cho qua.','{n} đeo tai nghe, giả vờ không nghe thấy.','{n} bảo đang bận, để lúc khác nói.','{n} gật gù rồi ngủ gật giữa câu chuyện.']},
+ hug:{ok:['{n} nhào vào lòng Zib, cười khanh khách.','{n} giả vờ khó chịu, nhưng không hề đẩy Zib ra.','{n} ôm lại Zib thật chặt.','{n} vỗ nhẹ lên đầu Zib, như hồi nó còn bé Zib vẫn làm.'],no:['{n} đang dỗi, quay mặt đi chỗ khác.','"Thôi mà, kỳ lắm!" {n} lách người né.','{n} lùi lại, có vẻ chưa quen thân mật như vậy.','{n} bảo xúc tu của Zib lạnh quá.']},
+ praise:{ok:['{n} đỏ mặt, cười tít mắt.','{n} nhún vai "bình thường thôi", nhưng khóe miệng thì cười.','{n} cười hiền: "Nhờ Zib cả đấy."','{n} lau khóe mắt: "Lâu lắm rồi mới có người khen."'],no:['{n} nhìn Zib nghi ngờ: "Lại định cho con ăn rau à?"','{n} lườm: "Khen vậy là muốn nhờ gì đây?"','{n} bảo đừng nịnh.','{n} không nghe rõ, hỏi lại ba lần rồi thôi.']},
+ play:{ok:['Hai người chơi trốn tìm. {n} trốn sau bồn tắm, Zib giả vờ không thấy.','Hai người thi ném bóng xuyên ống dịch chuyển. {n} thắng 7-3.','Hai người đấu vật tay. Zib có tám tay mà vẫn thua.','Hai người chơi cờ sao. {n} thắng, như mọi khi.'],no:['{n} mệt rồi, không muốn chơi.','"Trò trẻ con!" {n} lắc đầu.','{n} bảo cần nghỉ ngơi một chút.','{n} bảo khớp gối hôm nay không chiều lòng người.']},
+ teach:{ok:['Zib dạy {n} đếm theo hệ cơ số 7. Nó đếm được tới 66, tức là... 48.','Zib giảng về lực hấp dẫn. {n} cãi lại vài chỗ, và đúng một chỗ.','Hai người cùng giải bài toán định vị sao. {n} giải nhanh hơn Zib.','{n} nghe Zib kể lịch sử Zorb, rồi kể lại lịch sử Trái Đất theo trí nhớ.'],no:['{n} ngáp dài, mắt díp lại.','"Biết rồi, biết rồi!" {n} xua tay.','{n} bảo đầu óc đang quá tải.','{n} bảo tuổi này học chữ Zorb thì muộn rồi.']}};
+const SECRETS=['{n} kể rằng đêm nào nó cũng đếm sao, và luôn để dành một ngôi sao cho Zib.','{n} thú nhận hồi mới đến, nó sợ Zib lắm.','{n} kể nó hay mơ thấy Trái Đất, nhưng trong mơ lúc nào cũng có Zib.','{n} nói sau này nó muốn giỏi được như Zib.','{n} kể nó giấu một viên đá sao chổi dưới gối, để làm bùa may mắn.','{n} hỏi Zib có bao giờ thấy cô đơn không.'];
+function interP(k){const s=G.st,b=G.bond,a=stg();let p=INTER[k].base+(b-50)/120;
+ if(k==='talk')p+=s.xa/200;if(k==='hug')p+=[.2,-.2,0,.05][a]+s.tot/300;if(k==='praise')p+=a===1?-.1:0;
+ if(k==='play')p+=[.25,0,-.1,-.2][a]+s.the/250+s.sang/300-(s.nl<25?.3:0);if(k==='teach')p+=s.tri/200+s.to/250-(a===1?.1:0)-(s.nl<20?.3:0);
+ if(k==='confide')p=(b-25)/55+s.xa/300;
+ p-=Math.max(0,(S.uses['i_'+k]||0)-1)*.2;if(S.need)p-=.25;return Math.max(.05,Math.min(.97,p))}
+function interMenu(){pause();const top=PERS.reduce((a,c)=>G.st[a]>=G.st[c]?a:c);
+ showOv(`<h2>Tương tác với ${G.name}</h2><p class="chg">Gắn kết: <b>${BT(G.bond)}</b> (${Math.round(G.bond)}) · Nổi bật: <b>${SN[top]}</b> · ${G.age} tuổi${S.need?` · Nó đang nói "${G.lang[S.need]}", có vẻ đang cần gì đó`:''}</p>
+ <div class="col">${Object.entries(INTER).map(([k,o])=>{const p=interP(k),g=k==='scold'?'':G.bond>=50?(p>=.7?' · có vẻ nó sẽ thích':p>=.4?' · khó đoán':' · có lẽ nó sẽ từ chối'):'';return `<button data-int="${k}">${o.n}<small style="display:block;color:var(--mute);font-weight:500">${o.d}${g}</small></button>`}).join('')}</div>
+ ${G.bond<50?'<p class="chg">Khi Gắn kết đạt 50, Zib sẽ đoán được trước phản ứng của nó.</p>':''}<div class="row"><button data-act="resume">Thôi</button></div>`)}
+function interact(k){hideOv();S.paused=false;const I=INTER[k],u=(S.uses['i_'+k]=(S.uses['i_'+k]||0)+1),dim=1/(1+.5*(u-1)),a=stg(),n=G.name;
+ A.dir=H.x>A.x?1:-1;H.dir=A.x>H.x?1:-1;const F=t=>t.replace(/\{n\}/g,n);let t,t2='';
+ if(k==='scold'){if(G.bond>=60){fx({ky:5,vui:-3},dim);bond(-1);t=F('{n} cúi đầu nhận lỗi, hứa lần sau sẽ ngoan.')}
+  else if(G.bond<35||a===1){fx({ky:1,vui:-8},dim);bond(-4);sfx('bad');t=F(a===1?'{n} cãi lại một tràng rồi đóng sầm cửa phòng.':'{n} lườm Zib, không nói một lời.')}
+  else{fx(I.fx,dim);bond(-2);t=F('{n} phụng phịu, nhưng có vẻ đã hiểu.')}
+  msg(t,'Nhắc nhở tăng Kỷ luật, nhưng gắn kết càng thấp thì nó càng phản ứng mạnh.');return}
+ const ok=Math.random()<interP(k);
+ if(!ok){fx({vui:-2});if(u>3||G.bond<35)bond(-1);sfx('warn');
+  t=k==='confide'?F(G.bond<35?'{n} bảo "không có gì đâu" rồi đi chỗ khác.':'{n} im lặng một lúc, rồi đổi chủ đề.'):F(ITX[k].no[a]);
+  msg(t,u>3?'Hôm nay Zib làm việc này nhiều quá rồi, nó bắt đầu thấy phiền.':G.bond<50?'Gắn kết còn thấp nên nó chưa cởi mở.':'Có lẽ chưa đúng lúc. Tính cách và độ tuổi cũng ảnh hưởng tới phản ứng của nó.');return}
+ fx(I.fx,dim);if(u<=2)bond(I.b);mood('joy',1.5);if(k==='hug'||k==='confide')burst('heart');else burst('star');sfx('ok');
+ if(k==='talk'){const top=PERS.reduce((x,c)=>G.st[x]>=G.st[c]?x:c);t=F(TALK[top]);if(Math.random()<.4){const w=pk(['thanks','love','night'].filter(x=>x!=='love'||G.bond>=60));const nw=learn(w);speak(G.lang[w]);t2=`Giữa câu chuyện nó nói "${G.lang[w]}"`+(nw?`. Zib đoán là "${MEAN[w]}" và ghi vào sổ tay.`:` (Sổ tay: ${MEAN[w]}).`)}}
+ else if(k==='confide'){if(!G.kh){G.kh=1;mem(`nó tâm sự rằng nó ghét ${ING[G.hate].n.toLowerCase()}`);t=`${n} thì thầm: nó ghét ${ING[G.hate].n.toLowerCase()} lắm, chỉ là không dám nói.`;t2='Đã ghi vào sổ tay (Khẩu vị).'}
+  else if(!G.kf){const r=RX[G.fav];t=`${n} kể về món ăn trong mơ: có ${ING[r.ing[0]].n.toLowerCase()}${r.ing[1]?` và ${ING[r.ing[1]].n.toLowerCase()}`:''}, phải ${METH[r.m].toLowerCase()} lên mới ngon.`;t2='Một gợi ý về món ruột của nó!'}
+  else{const unk=Object.keys(MEAN).find(x=>!known(x));if(unk){learn(unk);t=`${n} dạy Zib một từ: "${G.lang[unk]}" nghĩa là ${MEAN[unk].toLowerCase()}.`;t2='Đã ghi vào sổ tay.'}
+   else{G.sec=G.sec||[];const left=SECRETS.map((x,i)=>i).filter(i=>!G.sec.includes(i));const i=left.length?pk(left):R(SECRETS.length);t=F(SECRETS[i]);if(!G.sec.includes(i)){G.sec.push(i);mem('một lời tâm sự: '+t.replace(n+' ','').toLowerCase())}}}}
+ else t=F(ITX[k].ok[a]);
+ if(!t2)t2=G.bond>=75?'Cuối cùng nó tựa đầu vào Zib một lúc lâu.':G.bond<25?'Nhưng nó vẫn giữ một khoảng cách.':u>2?'Làm nhiều lần trong ngày thì hiệu quả giảm dần.':'';
+ msg(t,t2)}
+// ---------- autonomous behaviour ----------
+function autoAct(){const top=PERS.reduce((a,c)=>G.st[a]>=G.st[c]?a:c);
+ if(G.bond>=65&&Math.random()<.35){H.act=1;go(H,A.x+(A.x>480?-30:30),floorOf(A),()=>later(1.2,()=>{H.act=0;H.dir=A.x>H.x?1:-1;const r=R(3);
+  if(r===0){fx({vui:4});bond(1);burst('heart');msg(`${G.name} chạy tới ôm chầm lấy Zib từ phía sau.`,'Gắn kết cao nên nó hay tự tìm đến Zib.')}
+  else if(r===1){fx({sang:1,tot:1});bond(1);burst('star');msg(`${G.name} tặng Zib một ${pk(['bông hoa gấp bằng giấy bạc','bức vẽ Zib đang nấu ăn','viên đá sao chổi lấp lánh'])}.`,'Gắn kết cao nên nó hay tự tìm đến Zib.')}
+  else{bond(1);burst('heart');hear('love',`${G.name} kéo kéo xúc tu của Zib, ngước lên nói khẽ.`)}}));return}
+ if(G.bond<30&&Math.random()<.35){const f=1-floorOf(A);go(H,A.x<490?850:130,f);msg(`${G.name} thấy Zib lại gần liền lảng đi chỗ khác.`,'Gắn kết thấp: nó đang giữ khoảng cách. Thử trò chuyện, chơi cùng và đáp ứng nhu cầu kịp thời.');return}
+ if(G.st.ky<35&&Math.random()<.45){const mid=Math.random()<.6?'plant':'fuel',o=OBJ.find(x=>x.id===mid);H.mis=o.id;sfx('warn');
+  msg(`${G.name} đang rón rén đi về phía ${o.n.toLowerCase()}...`,'Nghịch ngợm vì Kỷ luật thấp. Bấm vào con người để ngăn lại!');
+  go(H,o.x,o.f,()=>{if(H.mis!==o.id)return;H.mis=null;sfx('bad');mood('sick',2);
+   if(o.id==='plant'){G.thach++;ach('mthach');fx({hp:-10,to:2,vui:3});msg(`${G.name} ăn vụng thạch phát sáng!`,'Không kịp ngăn. Ăn nhiều thạch quá thì... ai biết được.')}
+   else{fx({hp:-12,can:3});msg(`${G.name} nếm thử nhiên liệu xanh!`,'Không kịp ngăn. Sức khỏe giảm.')}});return}
+ const a=AUTO[top];let id=a.at;if(id==='books'&&!G.owned.includes('books'))id=a.alt;
+ const ob=OBJ.find(x=>x.id===id),tx=id==='zib'?A.x+(A.x>480?-34:34):ob.x+(a.dx||0),tf=id==='zib'?floorOf(A):ob.f;
+ H.act=1;go(H,tx,tf,()=>later(2,()=>{H.act=0;fx(a.fx);bond(a.b||0);msg(fmt(a.t),'Con người tự làm theo tính cách nổi bật: '+SN[top]+'.')}))}
+function milestone(st){const top=PERS.reduce((a,c)=>G.st[a]>=G.st[c]?a:c),weak=PERS.reduce((a,c)=>G.st[a]<=G.st[c]?a:c);
+ const o=[{t:`Ủng hộ đam mê: ${SN[top]}`,fx:{[top]:8,vui:5},b:3,r:`${G.name} lao vào thứ mình thích nhất. Zib thấy mắt nó sáng lên.`},
+  {t:`Rèn thêm điểm yếu: ${SN[weak]}`,fx:{[weak]:9,vui:-4,ky:2},b:0,r:'Không dễ chịu gì, nhưng nó cố gắng.'},
+  {t:'Tặng một món quà đặc biệt',cost:30,fx:{vui:12,[top]:3},b:4,r:'Món quà được gói bằng giấy bạc tàu vũ trụ. Nó giữ mãi.'}];
+ if(st===60)o.push({t:'Tổ chức tiệc mừng thọ',fx:{xa:5,vui:10},b:4,r:'Cả trạm tới dự. Zorgo mang bánh, dì Zuu mang... thạch.'});
+ if(st===20)o.push({t:'Để nó tự quyết định con đường của mình',fx:{can:5,ky:3,vui:6},b:2,r:'Nó ôm Zib rồi bước ra thế giới, nhưng tối nào cũng về.'});
+ const nm=STAGES.find(x=>x[0]===st)[1],bt=G.bond>=60?` Nó vẫn hay gọi Zib bằng một từ chỉ hai người hiểu.`:G.bond<35?' Dạo này nó ít khi tìm đến Zib.':'';
+ showEvent({id:'ms'+st,t:`Cột mốc: ${nm}`,d:`${G.name} đã bước vào ${nm}. Nhìn lại, nó là đứa trẻ ${TRAITTXT[top]}. Còn ${SN[weak]} vẫn là điểm yếu.${bt}`,o})}
+// ---------- day ----------
+function startDay(){G.flags=G.flags||{};G.log=G.log||[];H.sp=G.age<8?70:G.age>=60?60:85;H.mis=null;
+ S={on:1,paused:false,clock:6,sel:-1,need:null,fix:0,t:0,time:1,nc:6,ac:18,achT:2,late:0,busy:0,sun:true,tub:'acid',thermo:'warm',sleep:0,floor:0,afraid:0,bedAt:0,uses:{},sw:[]};
+ timers=[];G.inv=G.inv.filter(x=>info(x));saveRun();A.x=200;A.y=560;A.path=[];H.x=140;H.y=FY[0];H.path=[];H.wt=1;H.act=0;H.bath=0;elH.setAttribute('class','');$('#zzz').setAttribute('opacity',0);$('#flies').setAttribute('opacity',0);
+ renderObjs();dressHuman();renderInv();hideOv();msg(`Chào buổi sáng! ${G.name} hôm nay ${G.age} tuổi.`,G.delivery||'Quan sát con người và chăm sóc nó thật tốt.')}
+function endDayAsk(){if(!S||!S.on||S.paused)return;
+ if(S.sleep&&!S.floor)return endDay();S.paused=true;
+ showOv(`<h2>Kết thúc ngày?</h2><p>${S.floor?`${G.name} đang ngủ gục trên sàn, dưới ánh đèn.`:`${G.name} chưa ngủ trên giường.`} Kết thúc ngày bây giờ sẽ ${S.floor?'chỉ hồi rất ít Sức khỏe':'<b>trừ Sức khỏe</b> và Gắn kết'}.</p><p>Tắt công tắc mặt trời (buồng lái) để nó lên giường ngủ, rồi mới kết thúc ngày.</p><div class="row"><button data-act="resume" class="pri">Quay lại</button><button data-act="endnow">Vẫn kết thúc</button></div>`)}
+function endDay(){S.on=0;S.paused=true;const lines=[],ch=[];const add=a=>a.forEach(([k,d])=>{const e=ch.find(x=>x[0]===k);e?e[1]+=d:ch.push([k,d])});
+ const good=S.sleep&&!S.floor;let perfect=false;
+ if(good){const q=S.bedAt<=22?2:S.bedAt<=23.5?1:0;add(fx({hp:(q?15:8)+(G.owned.includes('bed2')?10:0)+(G.owned.includes('night')?5:0),nl:100,vui:q===2?5:0},1,false));G.bond=cl(G.bond+1);AS.c.nights++;
+  lines.push(q===2?`${G.name} đi ngủ sớm và ngủ đủ giấc. Sức khỏe hồi phục tốt.`:q===1?`${G.name} ngủ hơi muộn nhưng vẫn ngon giấc.`:`${G.name} ngủ quá muộn, sáng dậy vẫn còn ngái ngủ.`);
+  if(q===2){add(fx({ky:3},1,false));lines.push('Đi ngủ đúng giờ: Kỷ luật tăng.')}perfect=['hp','no','sach','vui'].every(k=>G.st[k]>=70)}
+ else if(S.floor){add(fx({hp:3,nl:60},1,false));lines.push(`${G.name} ngủ gục trên sàn cả đêm dưới ánh đèn. Ê ẩm cả người.`)}
+ else{add(fx({hp:-15,vui:-5},1,false));G.st.nl=Math.max(G.st.nl,40);G.bond=cl(G.bond-2);lines.push(`${G.name} thức trắng đêm. Sức khỏe và Gắn kết bị trừ.`)}
+ if(G.age>=70){add(fx({hp:-4},1,false));lines.push('Tuổi già khiến sức khỏe yếu dần.')}
+ add(fx({no:-22,sach:-10},1,false));
+ if(G.st.vui>=70)G.bond=cl(G.bond+1);else if(G.st.vui<=30)G.bond=cl(G.bond-2);
+ const allow=10+Math.floor(G.st.vui/10);G.cry+=allow;G.vuiSum+=G.st.vui;G.age+=YPD;G.day++;
+ const eggs=G.owned.includes('fridge2')?3:Math.random()<.25?0:2;G.pan.trung=(G.pan.trung||0)+eggs;G.pan.bot=(G.pan.bot||0)+1;G.pan.gao=(G.pan.gao||0)+1;
+ G.delivery=eggs?`Trạm tiếp tế giao: ${eggs} trứng, 1 bột mì, 1 gạo.`:'Trạm tiếp tế hết trứng hôm nay, chỉ giao 1 bột mì và 1 gạo.';
+ if(perfect){ach('perfect');lines.push('Một ngày hoàn hảo!')}if(S.bedAt<=22&&good&&G.day%5===0)mem('một ngày bình yên, đi ngủ đúng giờ');
+ lines.push(`Trợ cấp nuôi người: +${allow} tinh thạch.`,`${G.name} giờ đã ${G.age} tuổi.`);checkAch();saveAS();
+ showOv(`<h2>Một đêm trôi qua</h2>${lines.map(l=>`<p>${l}</p>`).join('')}${chgHtml(ch)}<div class="row"><button class="pri" data-act="morning">Sang ngày mới</button></div>`)}
+function morning(){if(G.st.hp<=0)return ending('sick');if(G.age>=G.life)return ending(natural());
+ const ms=STAGES.find(([a])=>G.age>=a&&G.age-YPD<a);if(ms&&Math.random()<.8)return milestone(ms[0]);
+ if(G.day>=4&&G.day-G.lastInsp>=4&&(Math.random()<.35||G.day-G.lastInsp>=8)){G.lastInsp=G.day;return inspect()}
+ maybeEvent()}
+function maybeEvent(){if(Math.random()<.8){const e=pickEvent();if(e)return showEvent(e)}startDay()}
+function pickEvent(){const el=EV.filter(e=>(e.rep||!G.seen.includes(e.id))&&G.age>=e.a[0]&&G.age<=e.a[1]&&(!e.c||e.c(G)));if(!el.length)return null;
+ const w=el.map(e=>e.w||((e.a[0]>0||e.a[1]<200)?2:1)*(e.rep?.5:1));let r=Math.random()*w.reduce((a,b)=>a+b);for(let i=0;i<el.length;i++){r-=w[i];if(r<=0)return el[i]}return el[0]}
+let curEv=null;
+function showEvent(e){curEv=e;if(!G.seen.includes(e.id))G.seen.push(e.id);if(!e.id.startsWith('ms')&&!AS.c.ev.includes(e.id)){AS.c.ev.push(e.id);saveAS()}
+ showOv(`<h2>${fmt(e.t)}</h2><p>${fmt(e.d)}</p><div class="col">${e.o.map((o,i)=>`<button data-ch="${i}" ${o.cost&&G.cry<o.cost?'disabled':''}>${fmt(o.t)}${o.cost?` (${o.cost} tinh thạch)`:''}</button>`).join('')}</div><p class="chg">Đang có ${G.cry} tinh thạch · Gắn kết ${Math.round(G.bond)}.</p>`)}
+function choose(i){const o=curEv.o[i];const r=o.f?Object.assign({},o,o.f(G)):o;if(o.flag)G.flags[o.flag]=1;if(o.spouse)G.spouse=o.spouse;G.log.push(`${G.age} tuổi · ${fmt(curEv.t)}: ${fmt(o.t)}`);sfx('ok');
+ if(o.cost)G.cry-=o.cost;AS.c.spent+=o.cost||0;if(r.cry)G.cry+=r.cry;if(r.thach)G.thach=Math.max(0,G.thach+r.thach);
+ let nw=false;if(r.learn)nw=learn(r.learn);const chg=r.fx?fx(r.fx,1,false):[];
+ const bd=r.b!=null?r.b:(r.fx&&r.fx.vui>0?2:r.fx&&r.fx.vui<0?-2:0);if(bd){G.bond=cl(G.bond+bd);chg.push(['Gắn kết',bd])}if(bd>0)mem(fmt(curEv.t).toLowerCase()+': '+fmt(o.t).toLowerCase());
+ let extra='';if(r.rare){addRare(r.rare);extra+=`<p class="chg"><span class="up">+1 ${ING[r.rare].n} (nguyên liệu hiếm)</span></p>`}
+ if(r.pan)for(const k in r.pan){G.pan[k]=(G.pan[k]||0)+r.pan[k];extra+=`<p class="chg"><span class="up">+${r.pan[k]} ${ING[k].n}</span></p>`}
+ if(r.end){showOv(`<h2>${fmt(curEv.t)}</h2><p>${fmt(r.r)}</p><div class="row"><button class="pri" data-end="${r.end}">Tiếp tục</button></div>`);return}
+ showOv(`<h2>${fmt(curEv.t)}</h2><p>${fmt(r.r)}</p>${chgHtml(chg)}${r.cry?`<p class="chg"><span class="up">+${r.cry} tinh thạch</span></p>`:''}${extra}${nw?`<p class="chg">Sổ tay có thêm từ mới: "${G.lang[r.learn]}" = ${MEAN[r.learn]}.</p>`:''}<div class="row"><button class="pri" data-act="day">Bắt đầu ngày mới</button></div>`)}
+// ---------- inspection ----------
+let mg=null;
+function inspect(){const type=pk(['check','translate','scan','care']);
+ const intro=`<h2>Kiểm kê của Bộ</h2><p>Thanh tra của <b>Bộ Quản lý Con người Ngoại tộc</b> ghé tàu kiểm tra ${G.name}. Lỗi hiện tại: ${G.strikes}/3.</p>`;
+ if(type==='check'){const s1=pk(['hp','sach','vui']),p1=pk(PERS),thr=Math.min(55,Math.round(10+G.age*.6));
+  const req=[[s1,50],[p1,thr]],ok=req.every(([k,v])=>G.st[k]>=v);
+  showOv(intro+`<p>Yêu cầu kiểm tra chỉ số:</p><div class="note">${req.map(([k,v])=>`<div>${SN[k]} từ ${v}: hiện có <b>${Math.round(G.st[k])}</b> ${G.st[k]>=v?'(đạt)':'(chưa đạt)'}</div>`).join('')}</div><div class="row"><button class="pri" data-insp="${ok?1:0}">Nhận kết quả</button></div>`)}
+ else if(type==='translate'){mg={type,ks:shuf(Object.keys(MEAN)).slice(0,4),i:0,score:0};
+  showOv(intro+`<p>Bài kiểm tra <b>phiên dịch</b>: người nuôi phải hiểu tiếng của con người mình. Trả lời đúng 3 trên 4 câu. Sổ tay sẽ giúp bạn.</p><div class="row"><button class="pri" data-act="tq">Bắt đầu</button><button data-act="notepeek">Xem sổ tay trước</button></div>`)}
+ else if(type==='care'){mg={type,qs:shuf(CARE).slice(0,3),i:0,score:0};
+  showOv(intro+`<p>Bài kiểm tra <b>kiến thức nuôi người</b>: 3 câu hỏi, cần đúng 2.</p><div class="row"><button class="pri" data-act="cq">Bắt đầu</button></div>`)}
+ else{mg={type,tries:3,hit:0,z:15+R(60),run:0};
+  showOv(intro+`<p>Bài kiểm tra <b>máy quét sức khỏe</b>: bấm "Quét" (hoặc phím cách) khi kim vàng nằm trong vùng xanh. Có 3 lượt, cần trúng 2.</p><div class="mg"><div class="zone" style="left:${mg.z}%;width:14%"></div><div class="ndl" id="ndl"></div></div><p id="mgs">Còn 3 lượt · Trúng 0</p><div class="row"><button class="pri" data-act="scan">Quét</button></div>`);
+  mg.t0=performance.now();mg.run=1;const tick=()=>{if(!mg||!mg.run)return;const p=(Math.sin((performance.now()-mg.t0)/320)+1)/2*97;mg.p=p;const n=$('#ndl');if(n){n.style.left=p+'%';requestAnimationFrame(tick)}};requestAnimationFrame(tick)}}
+function tq(){if(mg.i>=4){if(mg.score===4)ach('itr');return inspResult(mg.score>=3,`Đúng ${mg.score}/4 câu.`)}
+ const k=mg.ks[mg.i],opts=shuf([k,...shuf(Object.keys(MEAN).filter(x=>x!==k)).slice(0,3)]);
+ showOv(`<h2>Câu ${mg.i+1}/4</h2><p>${G.name} nói:</p><p class="big">"${G.lang[k]}"</p><div class="col">${opts.map(o=>`<button data-tq="${o}">${MEAN[o]}</button>`).join('')}</div>`)}
+function cq(){if(mg.i>=3)return inspResult(mg.score>=2,`Đúng ${mg.score}/3 câu.`);const [q,a,w]=mg.qs[mg.i],opts=shuf([a,...w]);
+ showOv(`<h2>Câu ${mg.i+1}/3</h2><p class="big" style="font-size:24px">${q}</p><div class="col">${opts.map(o=>`<button data-cq="${o===a?1:0}">${o}</button>`).join('')}</div>`)}
+function scanHit(){if(!mg||!mg.run)return;const hit=mg.p>=mg.z&&mg.p<=mg.z+14;mg.tries--;if(hit)mg.hit++;sfx(hit?'pick':'warn');$('#mgs').textContent=(hit?'Trúng! ':'Trượt! ')+`Còn ${mg.tries} lượt · Trúng ${mg.hit}`;
+ if(mg.tries<=0){mg.run=0;const h=mg.hit;if(h===3)ach('isc');setTimeout(()=>inspResult(h>=2,`Trúng ${h} lần.`),500)}}
+function inspResult(ok,why){mg=null;let t='';G.log.push(`${G.age} tuổi · Kiểm kê của Bộ: ${ok?'đạt':'không đạt'}`);sfx(ok?'ok':'bad');
+ if(ok){ach('i1');AS.c.insp++;saveAS();const gift=pk(['thuoc','banh','vitamin']);G.cry+=60;const got=G.inv.length<4;if(got)G.inv.push(gift);else G.cry+=20;t=`<h2>Đạt kiểm kê!</h2><p>${why} Bộ khen ngợi Zib là người nuôi gương mẫu.</p><p class="chg"><span class="up">+${got?60:80} tinh thạch${got?', tặng thêm '+ITEMS[gift].n:''}</span></p>`}
+ else{G.strikes++;fx({vui:-10},1,false);if(G.strikes>=3){showOv(`<h2>Không đạt kiểm kê</h2><p>${why} Đây là lỗi thứ 3.</p><div class="row"><button class="pri" data-end="confiscated">Tiếp tục</button></div>`);return}
+  t=`<h2>Không đạt kiểm kê</h2><p>${why} Bộ ghi một lỗi (${G.strikes}/3). Ba lỗi thì con người sẽ bị thu hồi.</p><p class="chg"><span class="dn">Vui vẻ -10</span></p>`}
+ showOv(t+`<div class="row"><button class="pri" data-act="evt">Tiếp tục</button></div>`)}
+// ---------- endings ----------
+function natural(){const b=PERS.reduce((a,c)=>G.st[a]>=G.st[c]?a:c);
+ if(G.bond<20)return 'stranger';if(G.st[b]>=80)return NAT[b];
+ if(G.known.length>=9&&G.bond>=90)return 'echo';if(G.bond>=80&&G.mem.length>=25)return 'family';if(G.mem.length>=35)return 'album';
+ if(G.st[b]>=60)return NAT[b];return G.vuiSum/Math.max(1,G.day-1)>=55?'peaceful':'lonely'}
+function ending(id){if(!G)return;sfx('ach');if(S){S.on=0;S.paused=true}const E=ENDS[id],keys=Object.keys(ENDS),isNew=!AS.u['e_'+id];ach('e_'+id);checkAch();
+ const age=Math.min(G.age,G.life),nat=['peaceful','lonely','family','stranger','album','echo',...Object.values(NAT)].includes(id);
+ const epi=E[2]?(G.bond>=60?E[2]:G.bond<35?E[3]:EPIMID):'';const got=keys.filter(k=>AS.u['e_'+k]).length;
+ const html=`<h2>Kết thúc ${keys.indexOf(id)+1}/25: ${E[0]}</h2>${nat?`<p>${G.name} đã sống trọn ${age} năm.</p>`:''}<p>${fmt(E[1])}</p>${epi?`<h3>Về sau, giữa ${G.name} và Zib</h3><p>${fmt(epi)}</p>`:''}${isNew?'<p class="chg"><span class="up">Kết thúc mới được mở khóa!</span></p>':''}
+ <h3>Tổng kết cuộc đời</h3><p class="chg">${G.age} tuổi · ${G.day-1} ngày được Zib nuôi · Gắn kết ${Math.round(G.bond)} · ${G.mem.length} ký ức · ${G.known.length}/9 từ đã hiểu · ${G.cry} tinh thạch</p>
+ <div class="grid2">${ST.map(([k,n])=>`<div>${n}: <b>${Math.round(G.st[k])}</b></div>`).join('')}</div>
+ ${G.mem.length?'<h3>Những ký ức</h3><div class="note">'+G.mem.slice(-10).map(l=>`<div>${l}</div>`).join('')+'</div>':''}
+ <p class="chg">Đã mở ${got}/25 kết thúc · ${Object.keys(AS.u).filter(k=>ACHM[k]).length}/99 thành tựu.</p><div class="row"><button class="pri" data-act="adopt">Nhận nuôi con người mới</button><button data-act="gallery">Bộ sưu tập kết thúc</button><button data-act="achs">Thành tựu</button></div>`;
+ G=null;saveRun();showOv(html)}
+// ---------- overlays ----------
+function showOv(h){const o=$('#ov');o.innerHTML=`<div class="card">${h}</div>`;o.hidden=false;o.scrollTop=0;const b=o.querySelector('button:not(:disabled)');if(b)b.focus()}
+function hideOv(){$('#ov').hidden=true}
+function pause(){if(S&&S.on)S.paused=true}
+const closeBtn=()=>`<button class="pri" data-act="${G&&S&&S.on?'resume':'menu'}">Đóng</button>`;
+function menu(){pause();const sv=G||loadRun();
+ showOv(`<h2>Con Gì Xinh Thía?</h2><p>Bạn là <b>Zib</b>, người ngoài hành tinh từ hành tinh Zorb, nhận nuôi một con người từ Trạm Cứu hộ Thiên hà. Mỗi con người nói một <b>thứ tiếng riêng</b>, và chẳng ai trên Zorb biết loài người cần gì.</p>
+ <ul><li>Bấm vào <b>đồ vật</b>: Zib bay tới và dùng nó. Bấm vào <b>con người</b> để đưa món đang chọn, dỗ dành, hoặc ngăn nó nghịch. Khi tay không (bấm lại ô đồ đang chọn để cất), bấm vào nó để <b>trò chuyện, ôm, chơi đùa, dạy dỗ, tâm sự</b>: phản ứng tùy gắn kết, tính cách và tuổi.</li><li>Đoán nghĩa những từ lạ qua biểu hiện của nó. Giải quyết đúng thì từ đó vào <b>Sổ tay</b> (chỉ đúng với con người đang nuôi).</li><li><b>Nấu ăn</b> ở bếp và máy xay: 12 nguyên liệu, 5 cách chế biến, 187 món (có cả món dùng gấp đôi một nguyên liệu). Mỗi con người có một món ruột và một nguyên liệu ghét.</li><li><b>Công tắc mặt trời</b> quyết định giấc ngủ: tắt đèn để nó ngủ, bật đèn lúc nó đang ngủ là đánh thức nó. Trẻ nhỏ sợ tối.</li><li>Kết thúc ngày khi nó đang ngủ trên giường thì hồi Sức khỏe. Mỗi ngày con người lớn thêm ${YPD} tuổi, tuổi thọ ngẫu nhiên.</li><li>Cách bạn đối xử tạo nên <b>Gắn kết</b> và <b>ký ức</b>, ảnh hưởng tới 25 kết thúc và đoạn kết của từng kết thúc.</li></ul>
+ <div class="row">${sv?`<button class="pri" data-act="cont">Tiếp tục nuôi ${sv.name} (${sv.age} tuổi)</button>`:''}<button ${sv?'':'class="pri"'} data-act="adopt">Nhận nuôi con người mới</button><button data-act="gallery">Kết thúc (${Object.keys(ENDS).filter(k=>AS.u['e_'+k]).length}/25)</button><button data-act="achs">Thành tựu</button><button data-act="book">Sách nấu ăn</button></div>
+ <div class="row"><button data-act="mus">Nhạc nền: ${mus?'bật':'tắt'}</button><button data-act="snd">Âm thanh: ${snd?'bật':'tắt'}</button></div>`)}
+let cand=null;
+function adopt(){cand=newHuman();
+ showOv(`<h2>Hồ sơ nhận nuôi</h2><div class="note"><div>Tên: <b>${cand.name}</b></div><div>Tuổi: <b>${cand.age}</b></div><div>Tính cách bẩm sinh nổi bật: <b>${SN[PERS.reduce((a,c)=>cand.st[a]>=cand.st[c]?a:c)]}</b></div><div>Câu nói đầu tiên khi gặp Zib: <b>"${cand.lang.hungry}!"</b> (chưa ai biết nghĩa)</div><div class="lock">Tuổi thọ, món ruột, thứ nó ghét: chưa ai biết. Con người chẳng ai giống ai.</div></div>
+ ${G||loadRun()?'<p class="chg">Nhận nuôi con người mới sẽ thay thế con người đang nuôi dở.</p>':''}<div class="row"><button class="pri" data-act="take">Nhận nuôi ${cand.name}</button><button data-act="adopt">Xem hồ sơ khác</button><button data-act="menu">Quay lại</button></div>`)}
+function gallery(){const keys=Object.keys(ENDS);
+ showOv(`<h2>Bộ sưu tập kết thúc</h2><p>Đã mở ${keys.filter(k=>AS.u['e_'+k]).length}/25.</p><div class="grid2">${keys.map((k,i)=>AS.u['e_'+k]?`<div class="got"><b>${i+1}. ${ENDS[k][0]}</b></div>`:`<div class="lock">${i+1}. ???<small>${HINTS[k]}</small></div>`).join('')}</div><div class="row">${closeBtn()}</div>`)}
+function achs(){pause();const n=ACH.filter(a=>AS.u[a.id]).length;
+ showOv(`<h2>Thành tựu</h2><p>Đã đạt ${n}/99. Thành tựu dùng chung cho mọi lần nhận nuôi.</p><div class="grid2">${ACH.map(a=>`<div class="${AS.u[a.id]?'got':'lock'}"><b>${AS.u[a.id]?a.n:a.id.startsWith('e_')?'Kết thúc bí ẩn':a.n}</b><small>${a.d}</small></div>`).join('')}</div><div class="row">${closeBtn()}</div>`)}
+function notes(back){if(!G)return;pause();const hate=G.kh?ING[G.hate].n:'???',fav=G.kf?RX[G.fav].n:'???';
+ showOv(`<h2>Sổ tay: ${G.name}</h2><p class="chg">Những từ Zib đã hiểu. Con người khác sẽ nói thứ tiếng khác.</p><div class="note">${Object.keys(MEAN).map(k=>known(k)?`<div><b>"${G.lang[k]}"</b> = ${MEAN[k]}</div>`:`<div class="lock">??? Chưa khám phá</div>`).join('')}</div>
+ <h3>Khẩu vị</h3><div class="note"><div>Món ruột: <b>${fav}</b></div><div>Ghét: <b>${hate}</b></div><div class="lock">Kho: ${pantryTxt()}</div></div>
+ <h3>Gắn kết ${Math.round(G.bond)}/100 · ${G.mem.length} ký ức</h3>${G.mem.length?'<div class="note">'+G.mem.slice(-10).reverse().map(l=>`<div>${l}</div>`).join('')+'</div>':'<p class="chg">Chưa có ký ức nào. Chăm sóc tận tình và chọn lựa tử tế trong các sự kiện sẽ tạo nên ký ức.</p>'}
+ <h3>Nhật ký cuộc đời</h3>${G.log.length?'<div class="note">'+G.log.slice(-8).reverse().map(l=>`<div>${l}</div>`).join('')+'</div>':'<p class="chg">Chưa có sự kiện nào.</p>'}
+ <div class="row"><button class="pri" data-act="${back||'resume'}">Đóng</button></div>`)}
+function shop(){if(!G||!S||!S.on)return;pause();
+ const row=(name,d,btn)=>`<div class="item"><div><b>${name}</b><small>${d}</small></div><div class="ings">${btn}</div></div>`;
+ showOv(`<h2>Cửa hàng Thiên hà</h2><p>Đang có <b class="price">${G.cry} tinh thạch</b>. Kho: ${pantryTxt()}.</p>
+ <h3>Nguyên liệu</h3>${RAW.map(k=>row(`<i class="sw" style="background:${ING[k].c}"></i>${ING[k].n}`,`Đang có ${G.pan[k]||0}`,`<button data-buy="i:${k}:1" ${G.cry<ING[k].p?'disabled':''}>Mua 1 <span class="price">${ING[k].p}</span></button><button data-buy="i:${k}:5" ${G.cry<ING[k].p*5?'disabled':''}>Mua 5 <span class="price">${ING[k].p*5}</span></button>`)).join('')}
+ <p class="chg">Nguyên liệu hiếm (mật ong sao chổi, nấm tinh vân, phô mai mặt trăng, quả sao băng, muối thiên thạch) không bán ở đây. Chỉ có thể nhận qua sự kiện.</p>
+ <h3>Quần áo</h3>${Object.entries(OUT).filter(([k])=>k!=='tee').map(([k,o])=>row(o.n,o.d,G.wear.includes(k)?'<span class="chg">Đã có, mặc ở tủ quần áo</span>':`<button data-buy="o:${k}" ${G.cry<o.p?'disabled':''}>Mua <span class="price">${o.p}</span></button>`)).join('')}
+ <h3>Nâng cấp tàu</h3>${Object.entries(UPG).map(([k,o])=>row(o.n,o.d,G.owned.includes(k)?'<span class="chg">Đã lắp</span>':`<button data-buy="u:${k}" ${G.cry<o.p?'disabled':''}>Mua <span class="price">${o.p}</span></button>`)).join('')}
+ <h3>Vật phẩm</h3>${Object.entries(CONS).map(([k,o])=>row(ITEMS[k].n,o.d,`<button data-buy="c:${k}" ${G.cry<o.p||G.inv.length>=4?'disabled':''}>Mua <span class="price">${o.p}</span></button>`)).join('')}
+ <div class="row"><button class="pri" data-act="resume">Đóng</button></div>`)}
+function buy(s){const[t,k,q]=s.split(':');const p=t==='i'?ING[k].p*(+q):(t==='o'?OUT:t==='u'?UPG:CONS)[k].p;if(G.cry<p)return;G.cry-=p;AS.c.spent+=p;sfx('pick');
+ if(t==='i')G.pan[k]=(G.pan[k]||0)+(+q);else if(t==='o'){G.wear.push(k);G.outfit=k;ach('o_'+k);dressHuman()}else if(t==='u'){G.owned.push(k);ach('u1');renderObjs()}else{G.inv.push(k);renderInv()}
+ if(t==='o'&&k==='sweater'&&S.need==='cold')satisfy({hp:3});checkAch();saveAS();shop()}
+function wardrobe(){pause();showOv(`<h2>Tủ quần áo</h2><p>Chọn đồ cho ${G.name}. Mua thêm ở Cửa hàng.</p><div class="col">${G.wear.map(k=>`<button data-wear="${k}" ${G.outfit===k?'class="pri"':''}>${OUT[k].n}${G.outfit===k?' (đang mặc)':''} · ${OUT[k].d}</button>`).join('')}</div><div class="row"><button data-act="resume">Đóng</button></div>`)}
+// ---------- input ----------
+$('#scene').addEventListener('click',e=>{if(!S||!S.on||S.paused)return;const g=e.target.closest('[data-id]');if(g){const o=OBJ.find(x=>x.id===g.dataset.id);go(A,o.x,o.f,()=>{if(!S.busy)use(o)});return}
+ if(e.target.closest('#human'))approach(0)});
+$('#scene').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('[data-id]');if(g){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}});
+$('#inv').addEventListener('click',e=>{if(!S||!S.on)return;const d=e.target.closest('[data-drop]');if(d){take(+d.dataset.drop);msg('Đã bỏ món đó vào máy tái chế.');return}const s=e.target.closest('[data-s]');if(s){const i=+s.dataset.s;S.sel=S.sel===i?-1:i;renderInv();if(S.sel<0)msg('Zib cất đồ đi, tay không.','Bấm vào con người khi tay không để trò chuyện, ôm, chơi đùa...')}});
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,a=d.act;
+ if(d.ch!=null)choose(+d.ch);else if(d.end)ending(d.end);else if(d.insp!=null)inspResult(d.insp==='1','')
+ else if(d.tq){const ok=d.tq===mg.ks[mg.i];if(ok){mg.score++;learn(d.tq)}sfx(ok?'pick':'warn');mg.i++;tq()}
+ else if(d.cq!=null){if(d.cq==='1')mg.score++;sfx(d.cq==='1'?'pick':'warn');mg.i++;cq()}
+ else if(d.ing){if(pot.length<3)pot.push(d.ing);renderCook()}else if(d.unpot!=null){pot.splice(+d.unpot,1);renderCook()}else if(d.meth){meth=d.meth;renderCook()}
+ else if(d.int)interact(d.int);else if(d.buy)buy(d.buy);else if(d.wear){G.outfit=d.wear;ach('o_'+d.wear);dressHuman();if(d.wear==='sweater'&&S.need==='cold')satisfy({hp:3});wardrobe()}
+ else if(a==='resume'){if(G&&S&&S.on){hideOv();S.paused=false}else menu()}
+ else if(a==='menu')menu();else if(a==='adopt')adopt();else if(a==='take'){G=cand;cand=null;const sc=$('#scene');sc.classList.add('showlbl');clearTimeout(window.__lblT);window.__lblT=setTimeout(()=>sc.classList.remove('showlbl'),12000);AS.c.adopt++;saveAS();G.delivery='Trạm Cứu hộ tặng kèm một ít nguyên liệu trong tủ lạnh.';startDay();msg(`Chào mừng ${G.name} về nhà! Nó nói một thứ tiếng chưa ai hiểu.`,'Quan sát biểu hiện và đoán xem nó cần gì. Nguyên liệu nằm trong tủ lạnh, nấu ở bếp.')}
+ else if(a==='cont'){if(!G)G=loadRun();if(S&&S.on&&G){hideOv();S.paused=false}else startDay()}
+ else if(a==='gallery')gallery();else if(a==='achs')achs();else if(a==='book')book();else if(a==='cookback')renderCook();else if(a==='cookgo')cookGo();
+ else if(a==='endnow')endDay();else if(a==='morning')morning();else if(a==='evt')maybeEvent();else if(a==='day')startDay();
+ else if(a==='tq')tq();else if(a==='cq')cq();else if(a==='scan')scanHit();else if(a==='notepeek')notes('tq');
+ else if(a==='mus'){setMusic(!mus);b.textContent='Nhạc nền: '+(mus?'bật':'tắt')}else if(a==='snd'){snd=!snd;try{localStorage.setItem('ahSound',snd?'1':'0')}catch(e){}b.textContent='Âm thanh: '+(snd?'bật':'tắt')}});
+document.addEventListener('keydown',e=>{if(e.key===' '&&mg&&mg.type==='scan'&&mg.run){e.preventDefault();scanHit()}});
+$('#bNote').onclick=()=>notes();$('#bShop').onclick=shop;$('#bEnd').onclick=endDayAsk;$('#bAch').onclick=achs;
+$('#bFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>msg('Trình duyệt không cho phép toàn màn hình ở đây.'))}catch(e){msg('Trình duyệt không cho phép toàn màn hình ở đây.')}};
+$('#bPause').onclick=()=>{if(!S||!S.on)return menu();pause();showOv(`<h2>Tạm dừng</h2><p>Con người đứng im chờ Zib quay lại. Tiến trình được lưu vào đầu mỗi ngày.</p><div class="row"><button class="pri" data-act="resume">Tiếp tục</button><button data-act="menu">Màn hình chính</button><button data-act="gallery">Kết thúc</button><button data-act="book">Sách nấu ăn</button></div><div class="row"><button data-act="mus">Nhạc nền: ${mus?'bật':'tắt'}</button><button data-act="snd">Âm thanh: ${snd?'bật':'tắt'}</button></div>`)};
+$('#bHint').onclick=()=>{if(!S||!S.on||S.paused)return;if(!S.need){msg('Con người đang ổn, chưa cần gợi ý.');return}if(G.cry<5){msg('Không đủ tinh thạch để xin gợi ý.');return}G.cry-=5;msg('Gợi ý: '+NEEDS[S.need].hint,'Đã dùng 5 tinh thạch.')};
+// ---------- loop ----------
+function update(dt){for(const t of timers)t.t-=dt;const due=timers.filter(t=>t.t<=0);timers=timers.filter(t=>t.t>0);due.forEach(t=>t.fn());if(!S.on)return;
+ step(A,dt);step(H,dt);const s=G.st,k=S.sleep?.4:1;
+ s.no=cl(s.no-.26*dt*k);s.sach=cl(s.sach-(G.owned.includes('air')?.07:.14)*dt*k);s.vui=cl(s.vui-.09*dt*k-(S.afraid?.4*dt:0)-(!S.sleep&&S.clock>=22?.08*dt:0));s.nl=cl(s.nl+(S.sleep?(S.floor?.6:1.2):-.13)*dt);
+ if(s.no<12||s.sach<12)s.hp=cl(s.hp-.3*dt);if(s.hp<=0){ending('sick');return}
+ if(!S.sleep&&s.nl<=0)collapse();
+ S.clock+=dt/DAYLEN;if(S.clock>=24){S.clock=24;endDay();return}
+ if(S.need&&!S.fix&&!(S.need==='tired'&&(S.sleep||S.afraid))){S.t-=dt;if(S.t<=0)fail()}
+ if(!S.need&&!S.sleep&&!S.afraid&&!H.act&&!S.fix&&!H.mis&&S.sun){S.nc-=dt;if(S.nc<=0){S.nc=4;checkNeeds()}
+  S.ac-=dt;if(S.ac<=0&&!H.path.length){S.ac=20+Math.random()*16;autoAct()}}
+ if(S.clock>=22&&!S.late&&!S.sleep){S.late=1;sfx('warn');msg('Đã 22 giờ rồi. Nên cho con người đi ngủ!','Tắt công tắc mặt trời ở buồng lái. Thức khuya làm nó mất vui.')}
+ if(!S.need&&!S.sleep&&!S.afraid&&!H.act&&!H.mis&&!H.path.length&&!H.bath&&S.sun){H.wt-=dt;if(H.wt<=0){H.wt=3+Math.random()*4;let x;do{x=70+Math.random()*840}while(Math.abs(x-TUBE)<40);go(H,x,Math.random()<.5?0:1)}}
+ S.achT-=dt;if(S.achT<=0){S.achT=2;checkAch()}}
+let last=0,fr=0;
+function draw(){
+ elA.setAttribute('transform',`translate(${A.x.toFixed(1)},${A.y.toFixed(1)})`);$('#ab').setAttribute('transform',`scale(${A.dir},1)`);
+ if(!G||!S)return;const sc=hs(),lie=S.sleep;
+ elH.setAttribute('transform',lie?(S.floor?`translate(${H.x+20},${H.y-14}) rotate(-90) scale(${sc})`:`translate(${H.x+20},${H.y-44}) rotate(-90) scale(${sc})`):H.bath?`translate(${H.x},${H.y-18}) scale(${sc})`:`translate(${H.x.toFixed(1)},${H.y.toFixed(1)}) scale(${H.dir*sc},${sc})`);
+ elH.classList.toggle('walk',H.path.length>0);
+ const on=(S.need&&!S.fix&&!lie&&!S.afraid)||H.mis||S.afraid;if(H.mis)$('#bubT').textContent='hì hì...';else if(S.afraid)$('#bubT').textContent='huhu...';else if(S.need)$('#bubT').textContent=G.lang[S.need]+'!';
+ $('#hm').setAttribute('d',S.need||S.afraid?'M-4,-38 Q0,-41 4,-38':'M-4,-40 Q0,-36 4,-40');
+ const b=$('#bubble');if(on){const bx=Math.max(80,Math.min(900,H.x)),by=H.y-34-62*sc;b.setAttribute('opacity',1);
+  $('#bubP').setAttribute('d',`M${bx-58},${by-36} h116 a10,10 0 0 1 10,10 v18 a10,10 0 0 1 -10,10 h-46 l-12,12 l-2,-12 h-56 a10,10 0 0 1 -10,-10 v-18 a10,10 0 0 1 10,-10z`);
+  $('#bubT').setAttribute('x',bx);$('#bubT').setAttribute('y',by-11);$('#bubT').setAttribute('fill',H.mis||S.afraid?'#7a5ab0':S.t/S.time<.3?'#c0391e':'#1d2b30')}else b.setAttribute('opacity',0);
+ if(lie){$('#zzz').setAttribute('x',H.x+10);$('#zzz').setAttribute('y',H.y-(S.floor?50:80))}
+ if(fr++%6)return;$('#night').setAttribute('opacity',S.sun&&S.clock>18?Math.min(.32,(S.clock-18)/4*.32).toFixed(3):0);
+ const hh=Math.floor(S.clock),mm=Math.floor((S.clock-hh)*6)*10;
+ $('#info').textContent=`${G.name} · ${G.age} tuổi · Ngày ${G.day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`+(S.need&&!S.fix?` · còn ${Math.ceil(S.t)} giây`:'');
+ $('#cry').textContent=G.cry+' tinh thạch';$('#bBar').style.width=G.bond+'%';$('#bVal').textContent=Math.round(G.bond)+' · '+G.mem.length+' ký ức';
+ $('#stats').innerHTML='<div class="sh">Tình trạng</div>'+ST.map(([k,n,p],i)=>(i===5?'<div class="sh">Tính cách</div>':'')+`<div class="st${p?' p':''}"><span><i class="dot" style="background:${SC[k]}"></i>${n}</span><div class="bar"><i style="width:${G.st[k]}%;background:${!p&&G.st[k]<30?'#ff6b4a':SC[k]}"></i></div><b>${Math.round(G.st[k])}</b></div>`).join('')}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(S&&S.on&&!S.paused)update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__t={get G(){return G},get S(){return S},get AS(){return AS},H,A,OBJ,RX,RXK,ACH,EV,use,go,update,give,approach,startDay,endDay,morning,newHuman,setG:g=>G=g,choose,pickEvent,showEvent,ending,inspect,inspResult,buy,cookUI,toggleSun};
+menu();
+}
+</script>
+</body></html>
