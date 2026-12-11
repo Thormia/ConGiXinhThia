@@ -15,23 +15,26 @@
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif}
 .app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:8px 10px}
-.top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center}.hmid{display:flex;gap:12px;align-items:baseline;min-width:0;overflow:hidden}
 h1{font:800 22px/1 "Baloo 2",sans-serif;margin:0;white-space:nowrap}
-.info{font:700 15px "Baloo 2",sans-serif;color:var(--warn);white-space:nowrap}
-.cry{font-weight:800;color:#7fe0ff;white-space:nowrap;font-size:14px}
-.btns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.info{font:700 16px "Baloo 2",sans-serif;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cry{font-weight:800;color:#7fe0ff;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.btns{display:flex;flex-wrap:nowrap;gap:6px;justify-self:end}#bFF{width:108px;font-variant-numeric:tabular-nums}
 button{font:700 14px Nunito,sans-serif;color:var(--ink);background:#24383f;border:2px solid #36525b;border-radius:11px;min-height:40px;padding:4px 11px;cursor:pointer}
 button:hover:not(:disabled){background:#2e4852}button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.pri{background:var(--acc);border-color:#ff8f75;color:#1b0c07}
 .game{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,24vw,320px);gap:10px;min-height:0}
-.stage{min-height:0;border-radius:16px;overflow:hidden;background:#071014;display:flex}
-#scene{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.stage{position:relative;min-height:0;border-radius:16px;overflow:hidden;background:#071014;display:flex;flex-direction:column}
+#scene{display:block;width:100%;flex:1;min-height:0;user-select:none;-webkit-user-select:none}
 .side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin}
 .box{background:var(--panel);border-radius:12px;padding:8px 10px}
-.log{display:flex;gap:8px;align-items:flex-start;min-height:84px}
-.log svg{flex:none;width:34px;height:34px}
-#msg{margin:0;font-size:14px;line-height:1.35}#msg2{margin:2px 0 0;font-size:12.5px;color:var(--mute);line-height:1.3}
+.dlg{flex:none;display:flex;gap:12px;align-items:center;width:min(820px,calc(100% - 20px));margin:0 auto 10px;padding:10px 16px;background:#0b171ccc;border:1px solid #3f6b78;border-radius:14px;box-shadow:0 6px 24px #0008;min-height:74px}.dlg.new{animation:dnew .45s ease}@keyframes dnew{from{transform:translateY(6px);border-color:#ffd84a}to{transform:none}}
+.dlg>svg{flex:none;width:44px;height:44px}
+#msg{margin:0;font-size:17px;font-weight:700;line-height:1.35;color:#fff}#msg2{margin:3px 0 0;font-size:14.5px;color:#b9d0cb;line-height:1.35}
+.hudtop{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:2;white-space:nowrap}.clock{display:flex;align-items:center;gap:10px;padding:5px 16px 5px 10px;background:#0b171cdd;border:1px solid #3f6b78;border-radius:999px;pointer-events:none;z-index:2;box-shadow:0 4px 16px #0008}
+.clock .cic svg{width:28px;height:28px;display:block}.clock b{font:800 28px/1 "Baloo 2",sans-serif;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.5px}.clock .cdy{display:grid;gap:3px;font-size:13px;font-weight:800;color:#cfe3e7}.dbar{width:84px;height:6px;border-radius:3px;background:#2a3d44;overflow:hidden}.dbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff8f5a,#7a5ab0);border-radius:3px}
+.needt{padding:6px 14px;border-radius:999px;background:#3a1f1ccc;border:1px solid #ff8f75;color:#ffd6cc;font-weight:800;font-size:14px;pointer-events:none;z-index:2;white-space:nowrap;font-variant-numeric:tabular-nums}.needt.urgent{background:#6a1f18dd;color:#fff;animation:lowp 1s ease-in-out infinite}
 .inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .slot{position:relative;aspect-ratio:1;border-radius:10px;background:#1f3238;border:2px dashed #36525b;display:grid;place-items:center;padding:2px;font-size:11px;text-align:center;line-height:1.1;color:var(--mute);overflow:hidden}
 .slot.full{border-style:solid;color:var(--ink);cursor:pointer}.slot.sel{border-color:var(--acc);background:#3a2a26}
@@ -136,14 +139,14 @@ button.pri{background:var(--acc);border-color:#ff8f75;color:#1b0c07}
 .mi{width:24px;height:24px;vertical-align:middle;margin:-4px 4px -4px -2px}.wc.wi{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center}.wc.wi svg{width:44px;height:44px}
 .card{position:relative}.card h2{padding-right:46px}.xbtn{position:absolute;top:12px;right:12px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}.xbtn svg{width:20px;height:20px}.xbtn:hover{background:#ff6b4a;border-color:#ff8f75;color:#1b0c07}
 @media(prefers-reduced-motion:reduce){#toast>.ach{animation:none}.ring.low svg{animation:none}#cine svg,.ct,.cl,.cn{animation:none!important;opacity:1}.glow,.bob,.flies,.steam,.walk .hb,.joy .hb,.shiver .hb,.afraid .hb,#toast div,.walk .legL,.walk .legR,.walk .armL,.walk .armR,.eyes,.aeye,.tent,.hov,.tw,.thrust,.rise,.warp,.bubl{animation:none}}
-@media(max-width:820px),(max-aspect-ratio:1/1){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.stage{aspect-ratio:980/620}
+@media(max-width:820px),(max-aspect-ratio:1/1){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.stage{aspect-ratio:auto}#scene{flex:none;aspect-ratio:980/620;height:auto}.clock{top:4px;padding:3px 12px 3px 8px}.clock b{font-size:20px}.clock .cic svg{width:20px;height:20px}.dbar{width:60px}.needt{font-size:12px;padding:3px 10px}.hudtop{top:4px}
  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}.log,.bondr{grid-column:1/-1}.stats{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px}.sh{grid-column:1/-1}}
-@media(max-width:520px){h1{display:none}.btns button{padding:4px 8px;font-size:13px}.side{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){h1{display:none}.top{grid-template-columns:minmax(0,1fr)}.btns{justify-self:stretch;flex-wrap:wrap}#bFF{width:auto}.dlg{padding:8px 10px}#msg{font-size:15px}#msg2{font-size:13px}.btns button{padding:4px 8px;font-size:13px}.side{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <div class="app">
 <header class="top">
  <h1>Con Gì Xinh Thía?</h1>
- <span class="info" id="info">Chưa nhận nuôi</span><span class="cry" id="cry"></span>
+ <div class="hmid"><span class="info" id="info">Chưa nhận nuôi</span><span class="cry" id="cry"></span></div>
  <div class="btns">
   <button id="bShop" class="ib" title="Cửa hàng" aria-label="Cửa hàng"></button><button id="bNote" class="ib" title="Sổ tay" aria-label="Sổ tay"></button><button id="bAch" class="ib" title="Thành tựu" aria-label="Thành tựu"></button><button id="bHint" class="ib" title="Gợi ý (5 tinh thạch)" aria-label="Gợi ý"></button>
   <button id="bFF" title="Tua nhanh thời gian khi không có chuyện gì (phím F)">Tua nhanh</button><button id="bEnd" class="pri">Kết thúc ngày</button><button id="bFull" class="ib" title="Toàn màn hình" aria-label="Toàn màn hình"></button><button id="bPause">Dừng</button>
@@ -255,10 +258,12 @@ button.pri{background:var(--acc);border-color:#ff8f75;color:#1b0c07}
  <text id="zzz" x="0" y="0" class="bub" fill="#bfe0ff" opacity="0">Z z z</text>
  <g id="pops"></g>
 </svg>
+<div class="dlg" id="dlg"><svg viewBox="-30 -95 60 100" aria-hidden="true"><path d="M-22,-14 Q-28,-60 0,-66 Q28,-60 22,-14 Q0,-6 -22,-14Z" fill="#6fe3b4"/><line x1="-8" y1="-63" x2="-16" y2="-84" stroke="#3bb58a" stroke-width="3"/><line x1="8" y1="-63" x2="16" y2="-84" stroke="#3bb58a" stroke-width="3"/><circle cx="-16" cy="-86" r="5" fill="#ff6b4a"/><circle cx="16" cy="-86" r="5" fill="#ff6b4a"/><circle cx="0" cy="-42" r="14" fill="#fff"/><circle cx="3" cy="-42" r="6.5" fill="#1d2b30"/></svg>
+  <div><p id="msg">Zib: Xin chào!</p><p id="msg2">Bấm vào đồ vật để Zib đi tới và dùng nó.</p></div></div>
+<div class="hudtop"><div class="clock" id="clock" aria-live="off"><span class="cic" id="clkI"></span><b id="clkT">06:00</b><div class="cdy"><span id="clkD">Ngày 1</span><div class="dbar"><i id="clkBar"></i></div></div></div><div class="needt" id="needT" hidden></div></div>
 </div>
 <aside class="side">
- <div class="box log"><svg viewBox="-30 -95 60 100" aria-hidden="true"><path d="M-22,-14 Q-28,-60 0,-66 Q28,-60 22,-14 Q0,-6 -22,-14Z" fill="#6fe3b4"/><line x1="-8" y1="-63" x2="-16" y2="-84" stroke="#3bb58a" stroke-width="3"/><line x1="8" y1="-63" x2="16" y2="-84" stroke="#3bb58a" stroke-width="3"/><circle cx="-16" cy="-86" r="5" fill="#ff6b4a"/><circle cx="16" cy="-86" r="5" fill="#ff6b4a"/><circle cx="0" cy="-42" r="14" fill="#fff"/><circle cx="3" cy="-42" r="6.5" fill="#1d2b30"/></svg>
-  <div><p id="msg">Zib: Xin chào!</p><p id="msg2">Bấm vào đồ vật để Zib đi tới và dùng nó.</p></div></div>
+
  <div class="box inv" id="inv"></div>
  <div class="box bondr"><span>Gắn kết</span><div class="bar"><i id="bBar" style="width:0"></i></div><b id="bVal">0</b></div>
  <div class="box stats" id="stats"></div>
@@ -774,7 +779,7 @@ function dressHuman(){document.querySelectorAll('#human .sk').forEach(e=>e.setAt
  const o=OUT[G.outfit];$('#hShirt').setAttribute('fill',o.c);$('#hAcc').innerHTML=o.a+(G.partyDay===G.day?'<path d="M-9,-62 L3,-86 L11,-61Z" fill="#ff6b8a" class="ol1"/><path d="M-5,-70 l12,2 M-1,-78 l8,1" stroke="#ffd84a" stroke-width="2.5"/><circle cx="3" cy="-87" r="3.5" fill="#ffd84a" class="ol1"/>':'')+(G.age>=60?'<path d="M17,-26 Q21,-30 22,-26 L24,0" stroke="#2b2238" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M17,-26 Q21,-30 22,-26 L24,0" stroke="#8a5a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/>':'')}
 const hs=()=>G.age<8?.72:G.age<14?.86:1;
 // ---------- helpers ----------
-const msg=(t,t2)=>{$('#msg').textContent='Zib: '+t;$('#msg2').textContent=t2||''};
+const msg=(t,t2)=>{$('#msg').textContent='Zib: '+t;$('#msg2').textContent=t2||'';const d=$('#dlg');d.classList.remove('new');void d.offsetWidth;d.classList.add('new')};
 const floorOf=c=>c.y<(FY[0]+FY[1])/2?0:1;
 function go(c,x,f,done){const fl=floorOf(c);c.path=[];if(fl!==f||Math.abs(c.y-FY[fl])>1)c.path.push({x:TUBE,y:FY[fl]},{x:TUBE,y:FY[f]});c.path.push({x,y:FY[f]});c.done=done||null}
 function step(c,dt){if(!c.path.length)return;const p=c.path[0],dx=p.x-c.x,dy=p.y-c.y,d=Math.hypot(dx,dy),m=c.sp*dt;if(Math.abs(dx)>1)c.dir=dx>0?1:-1;
@@ -1355,7 +1360,9 @@ function draw(){
  if(lie){$('#zzz').setAttribute('x',H.x+10);$('#zzz').setAttribute('y',H.y-(S.floor?50:80))}
  if(fr++%6)return;$('#night').setAttribute('opacity',S.sun&&S.clock>18?Math.min(.32,(S.clock-18)/4*.32).toFixed(3):0);
  const hh=Math.floor(S.clock),mm=Math.floor((S.clock-hh)*6)*10;
- $('#info').textContent=`${G.name} · ${G.age} tuổi · Ngày ${G.day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`+(S.need&&!S.fix?` · còn ${Math.ceil(S.t)} giây`:'');
+ $('#info').textContent=`${G.name} · ${G.age} tuổi`;$('#clkT').textContent=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;$('#clkD').textContent='Ngày '+G.day+(S.speed>1?' · ×'+S.speed:'');$('#clkBar').style.width=Math.min(100,(S.clock-6)/18*100)+'%';
+ const nightI=S.clock>=18||!S.sun;if($('#clkI').dataset.n!==String(nightI)){$('#clkI').dataset.n=String(nightI);$('#clkI').innerHTML=nightI?'<svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15A7 7 0 0 1 15 3z" fill="#bfd8ff" stroke="#2b2238" stroke-width="1.5"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffd84a" stroke="#2b2238" stroke-width="1.5"/><g stroke="#ffd84a" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg>'}
+ const nt=$('#needT'),showN=S.need&&!S.fix;nt.hidden=!showN;if(showN){nt.textContent=`${G.name} đang cần gì đó · còn ${Math.ceil(S.t)} giây`;nt.classList.toggle('urgent',S.t/S.time<.3)}
  $('#cry').textContent=G.cry+' tinh thạch';$('#bBar').style.width=G.bond+'%';$('#bVal').textContent=Math.round(G.bond)+' · '+G.mem.length+' ký ức';
  const ring=([k,n])=>{const v=Math.round(G.st[k]),c=v<30?'#ff5d5d':v<50?'#ffb03a':SC[k];return `<div class="ring${v<30?' low':''}" title="${n}: ${v}%"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rv" stroke="${c}" stroke-dasharray="113.1" stroke-dashoffset="${(113.1*(1-v/100)).toFixed(1)}" transform="rotate(-90 22 22)"/><g transform="translate(22,22)" fill="${c}" stroke="${c}">${RICON[k]}</g></svg><b style="color:${v<50?c:'inherit'}">${v}%</b><span>${n}</span></div>`};
  $('#stats').innerHTML='<div class="rings">'+ST.filter(x=>!x[2]).map(ring).join('')+'</div><div class="sh">Tính cách</div>'+ST.filter(x=>x[2]).map(([k,n])=>`<div class="st p"><span><i class="dot" style="background:${SC[k]}"></i>${n}</span><div class="bar"><i style="width:${G.st[k]}%;background:${SC[k]}"></i></div><b>${Math.round(G.st[k])}</b></div>`).join('')}
